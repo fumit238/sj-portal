@@ -218,7 +218,7 @@ PORTAL_ADMIN_ENABLED = env_bool("DJANGO_ADMIN_ENABLED", DEBUG)
 PORTAL_ORGANIZATION = os.environ.get("PORTAL_ORGANIZATION", "札幌大学 就職課")
 PORTAL_CONTACT = os.environ.get("PORTAL_CONTACT", "")
 # プログラムの版。画面の下に表示し、更新できたかの確認に使う（CHANGELOG.md と合わせる）
-APP_VERSION = "2.3.2"
+APP_VERSION = "2.3.3"
 PORTAL_VERSION = os.environ.get("PORTAL_VERSION") or APP_VERSION
 
 # ポータル本体の更新：新しい版を確かめる GitHub のリポジトリ（所有者/名前）。空にすると確かめない。
