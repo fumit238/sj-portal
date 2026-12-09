@@ -213,6 +213,7 @@ def staff_update(page, walk, target):
     button.click()
     expect(page.locator(".portal-update-panel")).to_contain_text(f"新しい版 {target} があります")
     walk.shot(page, "staff-update-button-open")
+    errors_before_update = len(walk.console_errors)
     page.locator(".portal-update-panel").get_by_role("button", name="今すぐ更新する").click()
     page.wait_for_load_state()
     walk.shot(page, "staff-update-started")
@@ -238,6 +239,10 @@ def staff_update(page, walk, target):
             print("  （更新中のため、ポータルに一時的につながりません）")
     else:
         raise AssertionError("15分たっても更新が終わりませんでした。")
+    # 更新の間はポータルが止まるので、開いている画面の自動の問い合わせ（通知の数など）がつながらないのは想定どおり
+    walk.console_errors[errors_before_update:] = [
+        line for line in walk.console_errors[errors_before_update:] if "ERR_CONNECTION_REFUSED" not in line
+    ]
     page.goto(walk.url("/accounts/manage/update/"))
     expect(page.locator("body")).to_have_attribute("data-app-version", target)
     walk.shot(page, "staff-update-done")
