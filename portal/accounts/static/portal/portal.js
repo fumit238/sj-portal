@@ -465,6 +465,30 @@
     update();
   }
 
+  /* ---------- 画面の色（ダーク・ライト） ---------- */
+  function themeSwitch() {
+    const root = document.documentElement;
+    const store = storage();
+    const meta = document.querySelector('meta[name=theme-color]');
+    const update = () => {
+      const light = root.classList.contains('theme-light');
+      document.querySelectorAll('[data-theme]').forEach((button) => {
+        button.setAttribute('aria-pressed', String((button.dataset.theme === 'light') === light));
+      });
+      if (meta) meta.content = light ? '#f6f7f9' : '#0b0c0f';
+    };
+    document.querySelectorAll('[data-theme-switch]').forEach((box) => { box.hidden = false; });
+    document.querySelectorAll('[data-theme]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const light = button.dataset.theme === 'light';
+        root.classList.toggle('theme-light', light);
+        try { if (store) store.setItem('sjp-theme', light ? 'light' : 'dark'); } catch (error) { /* 保存できなくても切り替えは効く */ }
+        update();
+      });
+    });
+    update();
+  }
+
   /* ---------- 「ありがとう」を押したときの小さな動き ---------- */
   function thanksPop() {
     document.querySelectorAll('.thanks-button').forEach((button) => {
@@ -530,6 +554,7 @@
     showToast();
     warnBeforeLogout();
     textSize();
+    themeSwitch();
     thanksPop();
   }
 

@@ -7,7 +7,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#14213a">
+  <meta name="theme-color" content="#0b0c0f">
+  <script>try{if(localStorage.getItem('sjp-theme')==='light'){document.documentElement.classList.add('theme-light');document.querySelector('meta[name=theme-color]').content='#f6f7f9';}}catch(e){}</script>
   <title>{% block title %}{% endblock %} | SJ業務ポータル</title>
   <link rel="manifest" href="{% url 'pwa_manifest' %}">
   <link rel="icon" type="image/png" href="{% static 'portal/app-192.png' %}">
@@ -87,6 +88,9 @@
             <p class="portal-menu-help text-size" data-text-size hidden><span>文字の大きさ</span>
               <button type="button" class="button-quiet button-small" data-size="normal">標準</button>
               <button type="button" class="button-quiet button-small" data-size="large">大きく</button></p>
+            <p class="portal-menu-help theme-switch" data-theme-switch hidden><span>画面の色</span>
+              <button type="button" class="button-quiet button-small" data-theme="dark">ダーク</button>
+              <button type="button" class="button-quiet button-small" data-theme="light">ライト</button></p>
             {% include "accounts/session_actions.html" with compact=True %}
           </div>
         </details>
@@ -128,6 +132,9 @@
       {% if ui.signed_in %}<p class="text-size" data-text-size hidden><span id="text-size-label">文字の大きさ</span>
         <button type="button" class="button-quiet button-small" data-size="normal" aria-describedby="text-size-label">標準</button>
         <button type="button" class="button-quiet button-small" data-size="large" aria-describedby="text-size-label">大きく</button></p>{% endif %}
+      <p class="theme-switch" data-theme-switch hidden><span id="theme-switch-label">画面の色</span>
+        <button type="button" class="button-quiet button-small" data-theme="dark" aria-describedby="theme-switch-label">ダーク</button>
+        <button type="button" class="button-quiet button-small" data-theme="light" aria-describedby="theme-switch-label">ライト</button></p>
       <p>就職課の職員と学生スタッフ（SJ）専用の業務システムです。画面の内容を学外に持ち出さないでください。{% if site.version %}　版：{{ site.version }}{% endif %}</p>
     </div>
   </footer>

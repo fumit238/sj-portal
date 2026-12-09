@@ -174,7 +174,7 @@ Remove-Item windows\wheels\*.whl
 | 停止 | `ポータルを止める.bat`（4つのタスク（サーバー・期限処理・バックアップ・更新）を無効にするので、再起動しても止まったまま。`ポータルを再起動.bat` で元に戻る） |
 | 期限処理・新しい版の確認 | 1時間ごとに自動（`windows\deadline.ps1`：`manage.py send_work_deadline_notices` と `manage.py portal_update check`。GitHub に確かめに行くのは6時間に1回） |
 | 記録（ログ） | `C:\SJPortal\data\logs`（server.log・backup.log・deadline.log・update-check.log、セットアップは setup-<日時>.log、更新は update-<日時>.log） |
-| 版の確認 | 全画面のフッターに `版：2.3.3` のように表示（`config/settings.py` の `APP_VERSION`。CHANGELOG と合わせる） |
+| 版の確認 | 全画面のフッターに `版：2.4` のように表示（`config/settings.py` の `APP_VERSION`。CHANGELOG と合わせる） |
 | パソコンの買い替え | 古いパソコンで `ポータルを止める.bat` → `C:\SJPortal\data` をUSBメモリへ → 新しいパソコンに `C:\SJPortal\data` として置いてから インストーラー（または `セットアップ・更新.bat`）を実行（既存の `.env` と職員アカウントを使うので、何も聞かれない） |
 | アンインストール | `C:\SJPortal\アンインストール（元に戻す）.bat`（`windows/uninstall.ps1`）。タスク・ファイアウォール規則・電源設定（`C:\SJPortal\power-before.json` に記録したセットアップ前の値）・デスクトップのショートカット・app・venv を元に戻す。data は「残す／デスクトップにコピーして消す／消す」から選ぶ |
 
@@ -234,7 +234,7 @@ windows/installer/      インストーラー（Inno Setup）の定義と作り�
 windows/wheels/         同梱の部品（インターネットなしで入れるため）
 .github/                GitHub Actions（テスト → インストーラーを作って試す → リリース、通しの試験）
 e2e/                    通しの試験（導入から更新まで）の台本
-docs/                   就職課向けの手引き（PDF、第2.3.3版）
+docs/                   就職課向けの手引き（PDF、第2.4版）
 config/                 設定（settings.py・urls.py・test_settings.py）
 portal/
   accounts/             ログイン・アカウント管理・ホーム・アドレス画面・共通の画面部品とCSS

@@ -17,8 +17,8 @@ def manifest(request):
         "start_url": home,
         "scope": home,
         "display": "standalone",
-        "background_color": "#f1f3f6",
-        "theme_color": "#14213a",
+        "background_color": "#0b0c0f",
+        "theme_color": "#0b0c0f",
         "icons": [
             {"src": static(f"portal/app-{size}.png"), "sizes": f"{size}x{size}", "type": "image/png", "purpose": "any maskable"}
             for size in (192, 512)

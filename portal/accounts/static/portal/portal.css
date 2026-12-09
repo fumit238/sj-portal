@@ -1544,3 +1544,293 @@ body:not(:has(.portal-global-nav)) .portal-content { max-width: 30rem; padding-t
 /* フォームの下に離して置く、控えめな操作（初回のパスワード変更の「ログアウト」など） */
 .form-aside { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .form-aside p { margin: 0 0 .5rem; font-size: .875rem; color: var(--text-sub); }
+
+/* =========================================================
+   4.0 シンプルでスタイリッシュなデザイン（2026-12）
+   使い方（場所・ボタン・文言・押す順番）は 3.0 のまま、見た目だけを作り替える。
+   - 飾りは使わない：グラデーション・光・影・模様なし。面は無地、区切りは 1px の細い線、角丸は 8/12px。
+   - 色は「黒（ライトでは白）・グレーの階調・アクセントの青紫 1 色」だけ。主な操作のボタンは
+     ダークでは白地に黒い文字、ライトでは黒地に白い文字。状態の色（赤・黄・緑）は意味を固定し、必ず文字でも示す。
+   - 既定はダーク。画面の下（スマートフォンはメニューの中）の「画面の色」でライトに切り替えられる。印刷は常に白地。
+   - 文字は WCAG AA（本文 4.5:1・枠 3:1）を両方の配色で満たす。数字は角ばった書体で等幅にそろえる。
+   ========================================================= */
+:root {
+  color-scheme: dark;
+  --text: #ededf0;           /* 地で 17:1 */
+  --text-sub: #a3a7b3;       /* パネルの上で 7.8:1 */
+  --bg: #0b0c0f;
+  --surface: #131519;        /* パネル・ページの紙 */
+  --surface-alt: #181b20;
+  --head-bg: #16181d;
+  --field: #0f1114;          /* 入力欄 */
+  --line: #262a31;
+  --line-strong: #5f6673;    /* 入力欄の枠。パネルの上で 3.3:1 */
+  --hover: #1c1f25;
+  --navy: #0b0c0f;
+  --navy-dark: #1c1f25;
+  --primary: #9aa8ff;        /* リンク・選択中（アクセント）。パネルの上で 8:1 */
+  --primary-dark: #c3cbff;
+  --primary-tint: rgba(154, 168, 255, .12);
+  --btn-bg: #ededf0;         /* 主な操作 */
+  --btn-text: #0b0c0f;
+  --btn-hover: #ffffff;
+  --danger: #ff8089;
+  --danger-solid: #d93a4b;   /* 白い文字を載せる赤。4.6:1 */
+  --danger-tint: rgba(255, 99, 112, .1);
+  --danger-line: rgba(255, 128, 137, .4);
+  --warn-text: #f5c96a;
+  --warn-tint: rgba(245, 201, 106, .1);
+  --warn-line: rgba(245, 201, 106, .38);
+  --ok-text: #6ad7a0;
+  --ok-tint: rgba(106, 215, 160, .1);
+  --ok-line: rgba(106, 215, 160, .38);
+  --info-line: rgba(154, 168, 255, .4);
+  --focus: #9aa8ff;
+  --focus-on-dark: #9aa8ff;
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow-pop: 0 16px 40px -12px rgba(0, 0, 0, .7);
+  --ring: 0 0 0 3px rgba(154, 168, 255, .3);
+  --ease: 140ms ease-out;
+  --num-font: "Bahnschrift", "SF Pro Display", "Segoe UI", sans-serif;
+  background: var(--bg);
+}
+:root.theme-light {
+  color-scheme: light;
+  --text: #111317;
+  --text-sub: #5a606c;       /* 白で 6.4:1 */
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-alt: #f8f9fb;
+  --head-bg: #f3f4f6;
+  --field: #ffffff;
+  --line: #e4e6ea;
+  --line-strong: #7f8694;    /* 白で 3.7:1 */
+  --hover: #f1f2f5;
+  --navy: #ffffff;
+  --navy-dark: #f1f2f5;
+  --primary: #3f48cc;        /* 白で 7.4:1 */
+  --primary-dark: #2c3399;
+  --primary-tint: rgba(63, 72, 204, .08);
+  --btn-bg: #111317;
+  --btn-text: #ffffff;
+  --btn-hover: #2a2e36;
+  --danger: #b42336;
+  --danger-solid: #c62a3e;
+  --danger-tint: #fdeef0;
+  --danger-line: #eeb0b8;
+  --warn-text: #6b4a00;
+  --warn-tint: #fff5da;
+  --warn-line: #e6c977;
+  --ok-text: #146c40;
+  --ok-tint: #e6f5ec;
+  --ok-line: #9fd4b3;
+  --info-line: #c3c7f2;
+  --focus: #3f48cc;
+  --focus-on-dark: #3f48cc;
+  --shadow-pop: 0 16px 40px -16px rgba(17, 19, 23, .25), 0 0 0 1px rgba(17, 19, 23, .06);
+  --ring: 0 0 0 3px rgba(63, 72, 204, .2);
+}
+
+body { color: var(--text); background: var(--bg); }
+::selection { color: var(--btn-text); background: var(--primary); }
+a { color: var(--primary); text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+a:hover { color: var(--primary-dark); text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+h1, h2, h3 { color: var(--text); }
+.tile-count strong, .footprint-stats strong, .finish-stats dd { font-family: var(--num-font); font-variant-numeric: tabular-nums; }
+
+/* ---------- 1段目 ---------- */
+.portal-header { color: var(--text); background: var(--navy); border-bottom: 1px solid var(--line); box-shadow: none; }
+.portal-brand, .portal-brand:hover { color: var(--text); }
+.portal-mark { color: var(--btn-text); background: var(--btn-bg); border-radius: 8px; font-family: var(--num-font); font-weight: 700; }
+.portal-org { color: var(--text-sub); letter-spacing: .1em; }
+.portal-system { color: var(--text); font-weight: 700; letter-spacing: .08em; }
+.portal-bell, .portal-help { color: var(--text-sub); }
+.portal-bell:hover, .portal-help:hover { color: var(--text); background: var(--hover); }
+.portal-bell[aria-current="page"], .portal-help[aria-current="page"] { color: var(--text); background: var(--hover); box-shadow: none; }
+.portal-badge { color: #fff; background: var(--danger-solid); border: 2px solid var(--navy); }
+.portal-user { border-inline-start-color: var(--line); }
+.portal-user-name { color: var(--text); }
+.portal-role { color: var(--text-sub); border-color: var(--line-strong); }
+.portal-user .portal-session a { color: var(--text-sub); }
+.portal-user .portal-session a:hover { color: var(--text); }
+.portal-user .portal-session .button { color: var(--text); background: transparent; border: 1px solid var(--line-strong); }
+.portal-user .portal-session .button:hover { color: var(--text); background: var(--hover); border-color: var(--text-sub); }
+.portal-menu summary { color: var(--text); background: transparent; border: 1px solid var(--line-strong); }
+.portal-menu summary:hover { background: var(--hover); }
+.portal-update-button { color: var(--text); background: var(--ok-tint); border-color: var(--ok-line); }
+.portal-update-button svg { color: var(--ok-text); }
+.portal-update-button:hover, .portal-update[open] .portal-update-button { background: var(--ok-tint); border-color: var(--ok-text); }
+
+/* ---------- 2段目：業務の分類 ---------- */
+.portal-global-nav { background: var(--navy); border-bottom: 1px solid var(--line); box-shadow: none; }
+.portal-global-nav a { color: var(--text-sub); font-weight: 600; }
+.portal-global-nav a:hover { color: var(--text); background: transparent; box-shadow: inset 0 -1px 0 var(--line-strong); }
+.portal-global-nav a[aria-current="page"] { color: var(--text); background: transparent; box-shadow: inset 0 -2px 0 var(--text); }
+.portal-global-nav .nav-icon { opacity: .8; }
+.portal-global-nav a[aria-current="page"] .nav-icon { opacity: 1; }
+.portal-local-nav ul { border-bottom: 1px solid var(--line); }
+.portal-local-nav a { color: var(--text-sub); font-weight: 600; }
+.portal-local-nav a:hover { color: var(--text); border-bottom-color: var(--line-strong); }
+.portal-local-nav a[aria-current="page"] { color: var(--text); border-bottom-color: var(--text); }
+
+/* ---------- 本文：無地のパネル ---------- */
+.portal-page, .portal-local-nav + .portal-page, .home-panel, .news-banner, .home-summary, .update-banner {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: none;
+}
+.home-page, .portal-local-nav + .home-page { background: transparent; border: 0; box-shadow: none; }
+.page-heading, .schedule-heading, .home-heading { border-bottom: 1px solid var(--line); }
+h1, .portal-page h1, .page-heading h1, .home-heading h1 { font-weight: 700; letter-spacing: .06em; color: var(--text); }
+.home-heading h1 { font-size: 1.625rem; }
+.page-lead, .home-date, .home-greeting { color: var(--text-sub); }
+
+/* ---------- ボタン ---------- */
+button, .button, .schedule-link {
+  color: var(--btn-text); background: var(--btn-bg); border: 1px solid var(--btn-bg); border-radius: var(--radius); box-shadow: none;
+  transition: background-color var(--ease), border-color var(--ease), color var(--ease);
+}
+button:hover, .button:hover, .schedule-link:hover { color: var(--btn-text); background: var(--btn-hover); border-color: var(--btn-hover); }
+.button-quiet, .portal-page .button-quiet { color: var(--text); background: transparent; border: 1px solid var(--line-strong); }
+.button-quiet:hover { color: var(--text); background: var(--hover); border-color: var(--text-sub); }
+.button-danger { color: #fff; background: var(--danger-solid); border-color: var(--danger-solid); }
+.button-danger:hover { color: #fff; background: var(--danger-solid); border-color: var(--danger-solid); filter: brightness(1.1); }
+.button-danger-outline { color: var(--danger); background: transparent; border-color: var(--danger-line); }
+.button-danger-outline:hover { color: #fff; background: var(--danger-solid); border-color: var(--danger-solid); }
+
+/* ---------- 入力欄 ---------- */
+input, textarea, select { color: var(--text); background: var(--field); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+input:hover:not(:disabled), textarea:hover:not(:disabled), select:hover:not(:disabled) { border-color: var(--text-sub); }
+:is(input, textarea, select):focus-visible { border-color: var(--focus); box-shadow: var(--ring); }
+input[type=checkbox], input[type=radio] { accent-color: var(--primary); }
+select option { color: var(--text); background: var(--surface); }
+.portal-page form > div:has(> :is(input, select, textarea):required) > label::after { color: #fff; background: var(--danger-solid); }
+fieldset { border-color: var(--line); }
+.form-actions, .shift-options { background: var(--surface); border-top: 1px solid var(--line); }
+
+/* ---------- 表 ---------- */
+.work-table, .report-table, .account-table, .help-table { background: transparent; }
+.work-table thead th, .report-table thead th, .account-table thead th {
+  color: var(--text-sub); background: var(--head-bg); border-bottom: 1px solid var(--line);
+}
+.work-table th, .work-table td, .report-table th, .report-table td, .account-table th, .account-table td { border-bottom-color: var(--line); }
+.work-table tbody tr:hover, .report-table tbody tr:hover, .account-table tbody tr:hover { background: var(--hover); }
+
+/* ---------- 状態の札・知らせ ---------- */
+.state-label, .shift-state { color: var(--primary-dark); background: var(--primary-tint); border: 1px solid var(--info-line); border-radius: var(--radius-sm); }
+.state-draft { color: var(--warn-text); background: var(--warn-tint); border-color: var(--warn-line); }
+.state-overdue, .state-urgent { color: var(--danger); background: var(--danger-tint); border-color: var(--danger-line); }
+.state-ok { color: var(--ok-text); background: var(--ok-tint); border-color: var(--ok-line); }
+.state-muted { color: var(--text-sub); background: transparent; border-color: var(--line-strong); }
+.report-notice, .notice, p[role="status"] { color: var(--text); background: var(--surface-alt); border: 1px solid var(--line); }
+.form-conflict, [role="alert"], .form-summary { color: var(--danger); background: var(--danger-tint); border: 1px solid var(--danger-line); }
+.form-summary { color: var(--text); }
+.draft-restored, .proxy-banner, .address-wifi, .update-manual { color: var(--text); background: var(--warn-tint); border: 1px solid var(--warn-line); }
+.notice-list li.is-unread { background: var(--primary-tint); }
+.notice-list li.is-unread > a::before { background: var(--primary); }
+.conversation .mine { background: var(--primary-tint); border-color: var(--info-line); }
+.update-progress.is-running { background: var(--primary-tint); border-color: var(--info-line); }
+.search-form, .empty-state { background: var(--surface-alt); border-color: var(--line); }
+
+/* ---------- ホーム ---------- */
+.home-summary a { color: var(--text); }
+.home-summary a:hover { background: var(--hover); }
+.home-summary li { box-shadow: -1px 0 0 var(--line), 0 -1px 0 var(--line); }
+.tile-label { color: var(--text-sub); }
+.tile-count { color: var(--text-sub); }
+.tile-count strong { font-size: 1.875rem; font-weight: 600; color: var(--text); }
+.home-summary .is-alert .tile-count strong { color: var(--danger); }
+.home-summary .is-alert .tile-label::before, .home-panel-alert .home-panel-head h2::before { color: #fff; background: var(--danger-solid); }
+.shortcut-bar a { color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.shortcut-bar a:hover { color: var(--text); background: var(--hover); border-color: var(--line-strong); }
+.home-panel-head, .news-banner-head { background: transparent; border-bottom: 1px solid var(--line); }
+.home-panel-head h2, .news-banner-head h2 { color: var(--text); }
+.home-panel-alert { border-color: var(--danger-line); }
+.home-panel-alert .home-panel-head { background: var(--danger-tint); border-bottom-color: var(--danger-line); }
+.news-banner-head h2 span { color: var(--primary-dark); background: var(--primary-tint); border-color: var(--info-line); }
+.footprint-stats, .footprint-stats div + div { border-color: var(--line); }
+.footprint-stats strong { font-size: 1.5rem; font-weight: 600; color: var(--text); }
+.home-handover:hover { background: var(--hover); box-shadow: -1.25rem 0 0 var(--hover), 1.25rem 0 0 var(--hover); }
+.update-banner { padding: .85rem 1.25rem; border-color: var(--ok-line); }
+
+/* ---------- シフト表・予定 ---------- */
+.calendar-week th, .calendar-week td, .shift-days th, .shift-days td { border-color: var(--line); }
+.calendar-week th.is-today, .shift-days tr.is-today th[scope="row"] { color: var(--btn-text); background: var(--btn-bg); }
+.calendar-week td.is-today { background: var(--primary-tint); box-shadow: inset 2px 0 0 var(--primary), inset -2px 0 0 var(--primary); }
+.shift-days tr.is-today td { background: var(--primary-tint); }
+.calendar-week label, .shift-days label { border-color: var(--line-strong); }
+.calendar-week label:has(input:checked), .shift-days label:has(input:checked) { background: var(--primary-tint); border-color: var(--primary); }
+
+/* ---------- 「ありがとう」・小さな部品 ---------- */
+.thanks-button[aria-pressed="false"] { color: #ff9cc2; background: transparent; border: 1px solid rgba(255, 156, 194, .45); }
+.thanks-button[aria-pressed="false"]:hover { background: rgba(255, 156, 194, .1); }
+.thanks-button[aria-pressed="true"] { color: #fff; background: #c2185b; border-color: #c2185b; }
+.thanks-count { color: #ffb6d2; background: rgba(255, 156, 194, .1); border-color: rgba(255, 156, 194, .38); }
+:root.theme-light .thanks-button[aria-pressed="false"] { color: #9b1d4c; border-color: #c9507d; }
+:root.theme-light .thanks-button[aria-pressed="false"]:hover { background: #fcebf1; }
+:root.theme-light .thanks-count { color: #8a1a44; background: #fcebf1; border-color: #ebb3c7; }
+.chip { color: var(--text); background: var(--surface-alt); border-color: var(--line-strong); }
+.chip:hover { color: var(--btn-text); background: var(--btn-bg); border-color: var(--btn-bg); }
+.chip.is-added { color: var(--ok-text); background: var(--ok-tint); border-color: var(--ok-line); }
+.text-size [aria-pressed="true"], .theme-switch [aria-pressed="true"] { color: var(--btn-text); background: var(--btn-bg); border-color: var(--btn-bg); }
+
+/* ---------- 仕事終わり ---------- */
+.finish-panel { color: var(--text); background: var(--surface); border: 1px solid var(--line); }
+.finish-panel h2 { color: var(--text); }
+.finish-words, .finish-stats dt { color: var(--text-sub); }
+.finish-stats div { background: var(--surface-alt); border-color: var(--line); }
+.finish-actions .button { color: var(--btn-text); background: var(--btn-bg); border-color: var(--btn-bg); }
+.finish-actions .button:hover { color: var(--btn-text); background: var(--btn-hover); }
+.finish-actions .button-quiet { color: var(--text); background: transparent; border-color: var(--line-strong); }
+.finish-actions .button-quiet:hover { color: var(--text); background: var(--hover); }
+
+/* ---------- 浮かぶもの ---------- */
+.portal-menu-panel, .portal-update-panel, .live-notice, .session-warning {
+  color: var(--text); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-pop);
+}
+.session-warning { border-top: 3px solid var(--warn-text); }
+.toast { color: var(--btn-text); background: var(--btn-bg); box-shadow: var(--shadow-pop); }
+.portal-nav-heading { color: var(--text-sub); background: var(--surface-alt); border-color: var(--line); }
+.portal-nav a { color: var(--text); }
+.portal-nav a:hover { color: var(--text); background: var(--hover); }
+.portal-nav a[aria-current="page"] { color: var(--text); background: var(--hover); border-inline-start-color: var(--text); }
+
+/* ---------- フッター・ログイン ---------- */
+.portal-footer { color: var(--text-sub); background: transparent; border-top: 1px solid var(--line); }
+.portal-footer a { color: var(--text-sub); }
+.theme-switch, .text-size { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: .35rem 1.25rem .35rem 0; }
+.theme-switch[hidden] { display: none; }
+.is-signed-out .portal-page { padding: 2.25rem; }
+.address-qr { background: #fff; border-radius: var(--radius); }
+
+/* ---------- スマートフォン ---------- */
+@media (max-width: 48rem) {
+  .portal-mark { inline-size: 1.85rem; block-size: 1.85rem; font-size: .8125rem; }
+  .portal-system { font-size: 1rem; letter-spacing: .06em; }
+  .home-heading h1 { font-size: 1.5rem; }
+}
+@media (max-width: 31rem) {
+  .portal-system { font-size: .9375rem; letter-spacing: .03em; }
+  .portal-brand { gap: .45rem; }
+}
+
+/* ---------- 強制カラー・印刷 ---------- */
+@media (forced-colors: active) { button, .button, .schedule-link { border: 1px solid ButtonText; } }
+@media print {
+  :root, :root.theme-light {
+    color-scheme: light;
+    --text: #000; --text-sub: #333; --bg: #fff; --surface: #fff; --surface-alt: #f4f4f4; --head-bg: #eee; --field: #fff;
+    --line: #999; --line-strong: #555; --hover: #fff;
+    --primary: #000; --primary-dark: #000; --primary-tint: #eee; --btn-bg: #fff; --btn-text: #000; --btn-hover: #fff;
+  }
+  body { background: #fff !important; }
+  input, textarea, select { color: #000 !important; background: #fff !important; border-color: #555 !important; box-shadow: none !important; }
+  button, .button { color: #000 !important; background: #fff !important; border: 1px solid #555 !important; }
+}
+
+/* ---------- 4.0 の追い補正（もとの層で決め打ちされていた色） ---------- */
+.address-url { color: var(--text); background: var(--primary-tint); border-color: var(--primary); }
+.schedule-item.task { border-inline-start-color: var(--text-sub); }
+.skip-link, .skip-link:focus { color: var(--btn-text); background: var(--btn-bg); }
+@media print { .address-url { color: #000 !important; background: #fff !important; border-color: #000 !important; } }
