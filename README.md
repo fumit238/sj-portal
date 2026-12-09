@@ -175,7 +175,7 @@ Remove-Item windows\wheels\*.whl
 | 期限処理 | 1時間ごとに自動（`manage.py send_work_deadline_notices`） |
 | 記録（ログ） | `C:\SJPortal\data\logs`（server.log・backup.log・deadline.log） |
 | 版の確認 | 全画面のフッターに `版：1.9.2` のように表示（`config/settings.py` の `APP_VERSION`。CHANGELOG と合わせる） |
-| パソコンの買い替え | 古いパソコンで `ポータルを止める.bat` → `C:\SJPortal\data` をUSBメモリへ → 新しいパソコンに `C:\SJPortal\data` として置いてから `セットアップ・更新.bat`（既存の `.env` と職員アカウントを使うので、何も聞かれない） |
+| パソコンの買い替え | 古いパソコンで `ポータルを止める.bat` → `C:\SJPortal\data` をUSBメモリへ → 新しいパソコンに `C:\SJPortal\data` として置いてから インストーラー（または `セットアップ・更新.bat`）を実行（既存の `.env` と職員アカウントを使うので、何も聞かれない） |
 | アンインストール | `C:\SJPortal\アンインストール（元に戻す）.bat`（`windows/uninstall.ps1`）。タスク・ファイアウォール規則・電源設定（`C:\SJPortal\power-before.json` に記録したセットアップ前の値）・デスクトップのショートカット・app・venv を元に戻す。data は「残す／デスクトップにコピーして消す／消す」から選ぶ |
 
 手順の詳細（画面の操作単位）と、各設定の理由は手引き（`docs/`）の9章・10章にあります。
