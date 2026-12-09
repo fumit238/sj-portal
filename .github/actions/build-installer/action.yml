@@ -1,0 +1,41 @@
+name: インストーラーを作る
+description: python.org の公式 Python を取ってきて確かめ、Inno Setup で SJPortalSetup-<版>.exe を dist に作る（Windows 用）
+# 同梱する Python（python.org の公式インストーラー）。版を上げるときは、
+# https://www.python.org/downloads/windows/ の同じファイルの SHA-256 と一緒に、ここの2つを書き換える
+inputs:
+  python-version:
+    description: 同梱する Python の版
+    default: "3.14.11"
+  python-sha256:
+    description: 同梱する Python のインストーラーの SHA-256（python.org の値）
+    default: "6151191bc5710e215e92edd214056313415330105e563c8028b78054539dabae"
+runs:
+  using: composite
+  steps:
+    - name: 同梱する Python を python.org から取ってきて、本物か確かめる
+      shell: pwsh
+      env:
+        PYTHON_VERSION: ${{ inputs.python-version }}
+        PYTHON_SHA256: ${{ inputs.python-sha256 }}
+      run: |
+        $out = Join-Path $env:RUNNER_TEMP "python-$env:PYTHON_VERSION-amd64.exe"
+        Invoke-WebRequest "https://www.python.org/ftp/python/$env:PYTHON_VERSION/python-$env:PYTHON_VERSION-amd64.exe" -OutFile $out
+        $hash = (Get-FileHash $out -Algorithm SHA256).Hash
+        if ($hash -ne $env:PYTHON_SHA256) { throw "Python のインストーラーの SHA-256 が違います：$hash" }
+        $signature = Get-AuthenticodeSignature $out
+        if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Python Software Foundation') {
+          throw "Python のインストーラーの署名を確かめられません：$($signature.Status) $($signature.SignerCertificate.Subject)"
+        }
+        "PYTHON_INSTALLER=$out" >> $env:GITHUB_ENV
+    - name: Inno Setup を用意する
+      shell: pwsh
+      run: |
+        $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+        if (-not (Test-Path $iscc)) { choco install innosetup --yes --no-progress | Out-Null }
+        if (-not (Test-Path $iscc)) { throw "Inno Setup を用意できませんでした。" }
+        "ISCC=$iscc" >> $env:GITHUB_ENV
+    - name: インストーラーを作る
+      shell: pwsh
+      env:
+        PYTHONUTF8: "1"
+      run: python windows/installer/build.py --iscc $env:ISCC --python-installer $env:PYTHON_INSTALLER --output dist

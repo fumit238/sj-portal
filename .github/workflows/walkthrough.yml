@@ -1,0 +1,116 @@
+# 通しの試験：まっさらな Windows を就職課のパソコンに見立てて、
+#   1. インストーラーで導入する（Python も同梱のものが入る）
+#   2. 職員とSJ（スマートフォンの画面）として、ブラウザーでふだんの操作をする（ほかのパソコンからつなぐ形で）
+#   3. 画面右上の「更新」ボタンで、公開中の最新の版に更新し、データが残っていることを確かめる
+# を、最初から最後まで自動で行う。各場面の画面の写真と記録は「walkthrough」として保存される（7日間）。
+# 3 を試すため、導入する版の番号だけを、公開中の最新の版より古い番号にしてインストーラーを作る。
+# Actions タブの「通しの試験」→「Run workflow」で実行する。
+name: 通しの試験（導入から更新まで）
+
+on:
+  workflow_dispatch:
+    inputs:
+      install_as:
+        description: 導入するときの版の番号（公開中の最新の版より古い番号にする）
+        default: "2.2"
+
+permissions:
+  contents: read
+
+jobs:
+  walkthrough:
+    name: 導入から更新まで
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      PORTAL: C:\SJPortal
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: 公開中の最新の版を調べ、導入する版の番号を古くする
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INSTALL_AS: ${{ inputs.install_as }}
+        run: |
+          $latest = (gh release view --repo $env:GITHUB_REPOSITORY --json tagName --jq .tagName).TrimStart("v")
+          Write-Host "公開中の最新の版：$latest　導入する版：$env:INSTALL_AS"
+          "LATEST=$latest" >> $env:GITHUB_ENV
+          $settings = Get-Content config/settings.py -Raw -Encoding utf8
+          $settings = $settings -replace '(?m)^APP_VERSION = ".*"$', "APP_VERSION = `"$env:INSTALL_AS`""
+          [IO.File]::WriteAllText("$PWD/config/settings.py", $settings)
+          git -c user.name=walkthrough -c user.email=walkthrough@example.invalid commit -q -am "通しの試験のための古い版の番号"
+
+      - uses: ./.github/actions/build-installer
+
+      - name: 1. インストーラーで導入する
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem dist\SJPortalSetup-*.exe).FullName
+          $log = Join-Path $env:RUNNER_TEMP "installer.log"
+          $process = Start-Process $exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/PORTALTEST=1', "/LOG=$log" -Wait -PassThru
+          if ($process.ExitCode -ne 0) { Get-Content $log | Select-Object -Last 40; throw "インストーラーが失敗しました（$($process.ExitCode)）。" }
+          Get-ChildItem "$env:PUBLIC\Desktop" | ForEach-Object { Write-Host "デスクトップ：$($_.Name)" }
+
+      - name: 最初の職員アカウントを作る（ふだんはセットアップの黒い画面で入力する）
+        shell: pwsh
+        env:
+          PORTAL_DATA_DIR: C:\SJPortal\data
+          PYTHONUTF8: "1"
+        run: |
+          Push-Location "$env:PORTAL\app"
+          & "$env:PORTAL\venv\Scripts\python.exe" manage.py shell -c @"
+          from django.contrib.auth import get_user_model
+          from portal.accounts.models import RoleGrant
+          user = get_user_model()(email='staff@example.test', display_name='就職課 試験', must_change_password=False)
+          user.set_password('Walkthrough-Staff-2026!')
+          user.save(force_insert=True)
+          RoleGrant.objects.create(user=user, role=RoleGrant.Role.STAFF, granted_by=user)
+          print('職員アカウントを作りました')
+          "@
+          if ($LASTEXITCODE -ne 0) { throw "職員アカウントを作れませんでした。" }
+          Pop-Location
+          # GitHub への問い合わせの回数制限にかからないよう、この試験のときだけ読み取り用のトークンを使う
+          Add-Content "$env:PORTAL\data\.env" "`nPORTAL_UPDATE_TOKEN=${{ github.token }}" -Encoding utf8
+          # 設定を読み直すため、ポータルの「再起動」（就職課の人が使うのと同じもの）を使う
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:PORTAL\app\windows\restart.ps1"
+          if ($LASTEXITCODE -ne 0) { throw "ポータルを再起動できませんでした。" }
+          $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike "127.*" -and $_.IPAddress -notlike "169.254.*" } | Select-Object -First 1).IPAddress
+          "BASE=http://$($ip):8000" >> $env:GITHUB_ENV
+          foreach ($i in 1..30) {
+            try { if ((Invoke-WebRequest "http://$($ip):8000/robots.txt" -UseBasicParsing -TimeoutSec 5).StatusCode -eq 200) { Write-Host "ほかのパソコンからのアドレス：http://$($ip):8000/"; exit 0 } } catch { }
+            Start-Sleep -Seconds 3
+          }
+          throw "ポータルに、ほかのパソコンからのアドレスでつながりません。"
+
+      - name: ブラウザーを用意する
+        shell: pwsh
+        run: |
+          python -m pip install --quiet playwright
+          python -m playwright install chromium
+
+      - name: 2・3. 職員とSJとしてふだんの操作をし、画面の「更新」ボタンで更新する
+        shell: pwsh
+        env:
+          PYTHONUTF8: "1"
+        run: python e2e/walkthrough.py --base $env:BASE --staff-email staff@example.test --staff-password Walkthrough-Staff-2026! --out walkthrough --update-to $env:LATEST
+
+      - name: 記録を集める
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force walkthrough | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\installer.log" walkthrough -ErrorAction SilentlyContinue
+          Copy-Item "$env:PORTAL\data\logs\*.log" walkthrough -ErrorAction SilentlyContinue
+          Copy-Item "$env:PORTAL\data\update\*.json" walkthrough -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: walkthrough
+          path: walkthrough
+          retention-days: 7

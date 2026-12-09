@@ -140,7 +140,7 @@ Remove-Item windows\wheels\*.whl
 2. Python を同梱したインストーラー `SJPortalSetup-<版>.exe` を作り、まっさらな Windows に実際に入れて、ポータルが動くことを確かめる。
 3. すべて通れば、`windows\release.py` で画面の「更新」ボタン用の `SJPortal-<版>.zip` と、壊れていないかを確かめるための `SJPortal-<版>.zip.sha256` を作り、インストーラーと一緒に GitHub のリリース `v<版>` として出す。
 
-同梱する Python の版は、`release.yml` の `PYTHON_VERSION` と `PYTHON_SHA256`（python.org の同じファイルの SHA-256）で決めています。進み具合と結果は GitHub の **Actions** タブで見られます。テストに失敗したときや、版の番号を上げていないときは、リリースは出ません。開発担当者のパソコンは要りません（GitHub の画面でファイルを直して送るだけでも出せます）。
+同梱する Python の版は、`.github/actions/build-installer/action.yml` の `python-version` と `python-sha256`（python.org の同じファイルの SHA-256）で決めています。進み具合と結果は GitHub の **Actions** タブで見られます。テストに失敗したときや、版の番号を上げていないときは、リリースは出ません。開発担当者のパソコンは要りません（GitHub の画面でファイルを直して送るだけでも出せます）。
 
 手で出したいときは、`py -3.14 .\windows\release.py` でも出せます（GitHub CLI の `gh` でログイン済みであること。先に `--dry-run` で ZIP の中身だけ確かめることもできます）。
 

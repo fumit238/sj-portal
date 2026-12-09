@@ -20,12 +20,6 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
-env:
-  # インストーラーに同梱する Python（python.org の公式インストーラー）。版を上げるときは、
-  # https://www.python.org/downloads/windows/ の同じファイルの SHA-256 に書き換える
-  PYTHON_VERSION: "3.14.11"
-  PYTHON_SHA256: "6151191bc5710e215e92edd214056313415330105e563c8028b78054539dabae"
-
 jobs:
   test:
     name: テスト
@@ -69,30 +63,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - name: 同梱する Python を python.org から取ってきて、本物か確かめる
-        shell: pwsh
-        run: |
-          $out = Join-Path $env:RUNNER_TEMP "python-$env:PYTHON_VERSION-amd64.exe"
-          Invoke-WebRequest "https://www.python.org/ftp/python/$env:PYTHON_VERSION/python-$env:PYTHON_VERSION-amd64.exe" -OutFile $out
-          $hash = (Get-FileHash $out -Algorithm SHA256).Hash
-          if ($hash -ne $env:PYTHON_SHA256) { throw "Python のインストーラーの SHA-256 が違います：$hash" }
-          $signature = Get-AuthenticodeSignature $out
-          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Python Software Foundation') {
-            throw "Python のインストーラーの署名を確かめられません：$($signature.Status) $($signature.SignerCertificate.Subject)"
-          }
-          "PYTHON_INSTALLER=$out" >> $env:GITHUB_ENV
-      - name: Inno Setup を用意する
-        shell: pwsh
-        run: |
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) { choco install innosetup --yes --no-progress | Out-Null }
-          if (-not (Test-Path $iscc)) { throw "Inno Setup を用意できませんでした。" }
-          "ISCC=$iscc" >> $env:GITHUB_ENV
-      - name: インストーラーを作る
-        shell: pwsh
-        env:
-          PYTHONUTF8: "1"
-        run: python windows/installer/build.py --iscc $env:ISCC --python-installer $env:PYTHON_INSTALLER --output dist
+      - uses: ./.github/actions/build-installer
       - name: まっさらな Windows に入れて、ポータルが動くか試す
         shell: pwsh
         run: |
