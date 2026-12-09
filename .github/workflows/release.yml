@@ -1,0 +1,54 @@
+# 新しい版を自動で出す。
+# main に送られるたびにテストを行い、config/settings.py の APP_VERSION がまだ出していない版なら、
+# 配布用の ZIP と SHA-256 を作って GitHub のリリース（v<版>）として出す。
+# 就職課のパソコンはこのリリースを6時間に1回確かめ、職員の画面右上に「更新」を出す。
+# 開発担当者がすること：APP_VERSION を上げ、CHANGELOG.md に「## <版>（日付）」を書いて main に送るだけ。
+name: テストと新しい版のリリース
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: テスト
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: 部品を入れる
+        run: python -m pip install -r requirements.txt
+      - name: テストを行う
+        env:
+          DJANGO_SECRET_KEY: only-for-automated-tests
+          PORTAL_DATA_DIR: ${{ runner.temp }}
+        run: python manage.py test --settings=config.test_settings
+
+  release:
+    name: 新しい版のリリース
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: まだ出していない版なら、リリースを出す
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python windows/release.py --if-new

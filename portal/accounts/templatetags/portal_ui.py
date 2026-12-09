@@ -142,7 +142,18 @@ def portal_interface(context):
         "notifications_active": current in NOTIFICATION_ROUTES,
         "help_active": current == "help",
         "session_seconds": settings.SESSION_COOKIE_AGE,
+        # 職員にだけ、右上に「更新」ボタンを出す（確かめた結果のファイルを読むだけ。GitHub には問い合わせない）
+        **_update_state(role),
     }
+
+
+def _update_state(role):
+    if role != STAFF:
+        return {"update_release": None, "update_running": False}
+    from portal.accounts import updates  # 循環 import を避ける
+
+    running = updates.update_running()
+    return {"update_release": None if running else updates.available_release(), "update_running": running}
 
 
 @register.simple_tag

@@ -210,10 +210,34 @@ class UpdateScreenTests(UpdateTestBase):
         self.assertContains(page, "9.1 に更新する")
         self.assertContains(page, "日報の画面を改善")
 
+    def test_staff_sees_update_button_at_top_right_on_every_page(self):
+        self.write_check("9.1")
+        self.client.force_login(self.staff)
+        page = self.client.get(reverse("reports:list"))
+        self.assertContains(page, "data-update-menu")
+        self.assertContains(page, "新しい版 9.1 があります")
+        self.assertContains(page, '<input type="hidden" name="version" value="9.1">', html=False)
+        self.assertContains(page, "日報の画面を改善")
+
+    def test_update_button_shows_progress_while_updating(self):
+        self.write_check("9.1")
+        updates._write_json("progress.json", {"state": "installing", "at": "2999-01-01T00:00:00+00:00"})
+        self.client.force_login(self.staff)
+        page = self.client.get(reverse("reports:list"))
+        self.assertContains(page, "ポータルを更新しています")
+        self.assertNotContains(page, "今すぐ更新する")
+
+    def test_no_update_button_when_up_to_date(self):
+        self.write_check("9.0")
+        self.client.force_login(self.staff)
+        self.assertNotContains(self.client.get(reverse("reports:list")), "data-update-menu")
+
     def test_sj_does_not_see_server_update_notice(self):
         self.write_check("9.1")
         self.client.force_login(self.sj)
-        self.assertNotContains(self.client.get(reverse("home")), "ポータルの新しい版")
+        page = self.client.get(reverse("home"))
+        self.assertNotContains(page, "ポータルの新しい版")
+        self.assertNotContains(page, "data-update-menu")
 
     def test_without_update_task_screen_explains_manual_update(self):
         self.write_check("9.1")
@@ -290,7 +314,7 @@ class OpenScreenVersionTests(TestCase):
         self.assertContains(page, 'data-app-version="9.0"')
         self.assertContains(page, "portal.css?v=9.0")
         self.assertContains(page, "portal.js?v=9.0")
-        self.assertContains(page, "data-version-bar")
+        self.assertContains(page, "data-version-reload")
         self.assertEqual(self.client.get(reverse("announcements:notification_count")).json()["version"], "9.0")
         self.client.logout()
         self.assertEqual(self.client.get(reverse("announcements:notification_count")).json()["version"], "9.0")

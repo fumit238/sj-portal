@@ -4,13 +4,14 @@
 「新しい版があります」と表示する。職員が「更新する」を押すと、このリリースの ZIP を
 ダウンロードし、SHA-256 を確かめてから入れ替える。
 
-手順
-  1. config/settings.py の APP_VERSION を上げる（例：2.1 → 2.2）
-  2. CHANGELOG.md の先頭に「## 2.2（日付）」の項を書く（そのままリリースの説明になり、職員の画面にも出る）
-  3. コミットして GitHub に push する
-  4. python windows/release.py            （まず --dry-run で中身を確かめてもよい）
+手順（ふだんは 1〜3 だけ。4 は GitHub が自動で行う）
+  1. config/settings.py の APP_VERSION を上げる（例：2.2 → 2.3）
+  2. CHANGELOG.md の先頭に「## 2.3（日付）」の項を書く（そのままリリースの説明になり、職員の画面にも出る）
+  3. コミットして GitHub の main に送る
+  4. GitHub Actions（.github/workflows/release.yml）がテストを行い、通ればこのスクリプトでリリースを出す
 
-必要なもの：git と GitHub CLI（gh。gh auth login でログイン済み）
+手で出すとき：python windows/release.py（まず --dry-run で中身を確かめてもよい）
+必要なもの：git と GitHub CLI（gh。gh auth login でログイン済み。GitHub Actions では自動で使える）
 """
 
 import argparse
@@ -59,17 +60,22 @@ def main():
     parser = argparse.ArgumentParser(description="新しい版を GitHub のリリースとして出す")
     parser.add_argument("--dry-run", action="store_true", help="ZIP を作って確かめるだけで、GitHub には出さない")
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
+    parser.add_argument("--if-new", action="store_true", help="その版のリリースがすでにあれば、何もせずに終える（GitHub Actions 用）")
     args = parser.parse_args()
 
     version = app_version()
     tag = f"v{version}"
-    notes = release_notes(version)
 
     if run("git", "status", "--porcelain", "--untracked-files=no"):
         sys.exit("コミットしていない変更があります。コミットしてから実行してください（リリースにはコミット済みの内容だけが入ります）。")
     head = run("git", "rev-parse", "HEAD")
     if run("git", "tag", "--list", tag):
+        if args.if_new:
+            print(f"{tag} はすでに出しているので、何もしませんでした。新しい版を出すときは APP_VERSION を上げてください。")
+            return
         sys.exit(f"{tag} はすでにあります。config/settings.py の APP_VERSION を上げてください。")
+
+    notes = release_notes(version)
 
     # 配布用の ZIP（コミット済みの内容だけ）。中のフォルダ名も版ごとに分ける
     args.output.mkdir(parents=True, exist_ok=True)

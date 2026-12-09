@@ -21,11 +21,6 @@
   <a class="skip-link" href="#main-content">本文へ移動</a>
   {# 1段目：組織とシステムの名前、通知・使い方・自分のアカウント #}
   <header class="portal-header">
-    {# ポータルが新しい版になったとき、開いたままの画面に出す案内（1分ごとの確認で版の番号を比べる） #}
-    <div class="version-bar" data-version-bar role="status" aria-live="polite" hidden>
-      <p><strong>ポータルが新しい版（<span data-version-new></span>）になりました。</strong><span class="version-bar-note">更新すると、新しい画面に切り替わります。日報の書きかけは消えません。</span></p>
-      <button type="button" class="button button-small" data-version-reload>更新する</button>
-    </div>
     <div class="portal-header-inner">
       <a class="portal-brand" href="{% url 'home' %}">
         <span class="portal-mark" aria-hidden="true">SJ</span>
@@ -36,6 +31,38 @@
       </a>
       {% if ui.signed_in %}
       <div class="portal-tools">
+        {# 新しい版の知らせ（Discord などのアプリと同じく、右上の「更新」ボタン） #}
+        {% if ui.update_release or ui.update_running %}
+          <details class="portal-update" data-update-menu>
+            <summary class="portal-update-button" aria-label="{% if ui.update_running %}ポータルを更新しています{% else %}ポータルの新しい版（{{ ui.update_release.version }}）があります{% endif %}">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+              <span class="portal-update-label">{% if ui.update_running %}更新中{% else %}更新{% endif %}</span>
+            </summary>
+            <div class="portal-update-panel">
+              {% if ui.update_running %}
+                <p class="portal-update-title">ポータルを更新しています</p>
+                <p class="portal-update-sub">終わるまで1〜3分ほどかかります。終わると自動で新しい画面に切り替わります。</p>
+                <a class="button" href="{% url 'accounts:portal_update' %}">進み具合を見る</a>
+              {% else %}
+                <p class="portal-update-title">新しい版 {{ ui.update_release.version }} があります</p>
+                <p class="portal-update-sub">今の版は {{ site.app_version }} です。更新の間（1〜3分）は、ポータルを開けません。</p>
+                {% if ui.update_release.notes %}<div class="portal-update-notes">{{ ui.update_release.notes|truncatechars:400 }}</div>{% endif %}
+                <form method="post" action="{% url 'accounts:portal_update' %}" data-confirm-message="ポータルを {{ ui.update_release.version }} に更新します。更新の間（1〜3分）は、誰もポータルを開けません。SJが日報を書いている途中でないか確かめてから進めてください。よろしいですか？">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="start">
+                  <input type="hidden" name="version" value="{{ ui.update_release.version }}">
+                  <button type="submit" class="button">今すぐ更新する</button>
+                </form>
+                <a href="{% url 'accounts:portal_update' %}">変更内容をすべて見る</a>
+              {% endif %}
+            </div>
+          </details>
+        {% endif %}
+        {# ポータルが新しい版になったあと、開いたままの画面に出す（1分ごとの確認で版の番号を比べる） #}
+        <button type="button" class="portal-update-button" data-version-reload hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+          <span class="portal-update-label">更新</span>
+        </button>
         <a class="portal-bell" href="{% url 'announcements:notifications' %}"{% if ui.notifications_active %} aria-current="page"{% endif %}
            aria-label="通知{% if ui.unread_notifications %}（新着 {{ ui.unread_notifications }} 件）{% else %}（新着なし）{% endif %}"
            data-count-url="{% url 'announcements:notification_count' %}">

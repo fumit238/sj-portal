@@ -43,10 +43,17 @@
 
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
-    const menu = event.target.closest('.portal-menu[open]');
+    const menu = event.target.closest('.portal-menu[open], .portal-update[open]');
     if (!menu) return;
     menu.open = false;
     menu.querySelector('summary').focus();
+  });
+
+  // 右上の「更新」の小窓は、外を押したら閉じる
+  document.addEventListener('click', (event) => {
+    document.querySelectorAll('.portal-update[open]').forEach((menu) => {
+      if (!menu.contains(event.target)) menu.open = false;
+    });
   });
 
   function enablePrintButtons() {
@@ -170,14 +177,16 @@
   /* ---------- ポータルが新しい版になったら、開いたままの画面に知らせる ---------- */
   function noticeNewVersion(version) {
     const current = document.body.dataset.appVersion;
-    const bar = document.querySelector('[data-version-bar]');
-    if (!bar || !version || !current || version === current || !bar.hidden) return;
-    bar.querySelector('[data-version-new]').textContent = version;
-    bar.querySelector('[data-version-reload]').onclick = () => {
-      // 書きかけの日報は自動保存されているので、そのまま読み込み直してよい
-      window.location.reload();
-    };
-    bar.hidden = false;
+    const button = document.querySelector('[data-version-reload]');
+    if (!button || !version || !current || version === current || !button.hidden) return;
+    const text = `ポータルが新しい版（${version}）になりました。押すと新しい画面に切り替わります（日報の書きかけは消えません）`;
+    button.setAttribute('aria-label', text);
+    button.title = text;
+    // 書きかけの日報は自動保存されているので、そのまま読み込み直してよい
+    button.onclick = () => window.location.reload();
+    // 同じ場所に出ている「本体の更新」の知らせは、もう済んだので隠す
+    document.querySelectorAll('[data-update-menu]').forEach((menu) => { menu.hidden = true; });
+    button.hidden = false;
   }
 
   /* ---------- 通知の数を、画面を開いたままでも新しくする ---------- */

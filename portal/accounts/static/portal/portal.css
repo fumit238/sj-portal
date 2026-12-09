@@ -1467,20 +1467,41 @@ body:not(:has(.portal-global-nav)) .portal-content { max-width: 30rem; padding-t
   .portal-page { border: 0; box-shadow: none; padding: 0; }
 }
 
-/* ---------- 新しい版の案内（上の帯の中。帯と一緒に画面の上に残る） ---------- */
-.version-bar {
-  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .4rem 1rem;
-  padding: .5rem 1.5rem; color: var(--text); background: #fff4d6; border-bottom: 1px solid #e3c26b;
+/* ---------- 右上の「更新」ボタン（新しい版の知らせ。Discord などのアプリと同じ場所・形） ---------- */
+.portal-update { position: relative; }
+.portal-update summary { list-style: none; }
+.portal-update summary::-webkit-details-marker { display: none; }
+.portal-update-button {
+  display: inline-flex; align-items: center; gap: .35rem; min-height: 2.5rem; padding: .2rem .7rem;
+  font: inherit; font-size: .875rem; font-weight: 700; color: #fff; cursor: pointer;
+  background: rgba(126, 226, 168, .14); border: 1px solid #7ee2a8; border-radius: var(--radius);
 }
-.version-bar[hidden] { display: none; }
-.version-bar p { margin: 0; font-size: .9375rem; }
-.version-bar-note { margin-inline-start: .75rem; color: var(--text-sub); font-size: .875rem; }
-.version-bar :focus-visible { outline-color: var(--focus); }
+.portal-update-button svg { color: #7ee2a8; }
+.portal-update-button:hover, .portal-update[open] .portal-update-button { background: rgba(126, 226, 168, .26); }
+.portal-update-button[hidden], .portal-update[hidden] { display: none; }
+.portal-update-panel {
+  position: absolute; inset-inline-end: 0; z-index: 16; width: min(22rem, 92vw); margin-top: .4rem; padding: 1rem;
+  color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-pop);
+}
+.portal-update-panel :focus-visible { outline-color: var(--focus); }
+.portal-update-title { margin: 0 0 .25rem; font-weight: 700; }
+.portal-update-sub { margin: 0 0 .75rem; font-size: .875rem; color: var(--text-sub); }
+.portal-update-notes {
+  max-height: 10rem; overflow: auto; margin: 0 0 .75rem; padding: .6rem .75rem; font-size: .875rem; line-height: 1.7; white-space: pre-line;
+  background: var(--surface-alt); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.portal-update-panel form { margin: 0 0 .6rem; }
+.portal-update-panel .button { width: 100%; justify-content: center; }
+.portal-update-panel a:not(.button) { font-size: .875rem; color: var(--primary); }
 @media (max-width: 48rem) {
-  .version-bar { justify-content: space-between; padding: .5rem .75rem; }
-  .version-bar-note { display: block; margin-inline-start: 0; }
+  .portal-update { position: static; }
+  .portal-update-panel { position: fixed; inset-inline: .75rem; top: 3.75rem; width: auto; }
 }
-@media print { .version-bar { display: none !important; } }
+@media (max-width: 31rem) {
+  .portal-update-label { display: none; }
+  .portal-update-button { padding-inline: .55rem; }
+}
+@media print { .portal-update, .portal-update-button { display: none !important; } }
 
 /* ---------- ポータルの更新（職員） ---------- */
 .update-progress {
@@ -1509,3 +1530,12 @@ body:not(:has(.portal-global-nav)) .portal-content { max-width: 30rem; padding-t
   margin: 0 0 1rem; padding: .75rem 1rem; background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
 }
 .update-banner p { margin: 0; }
+
+/* 狭いスマートフォン：右上に「更新」が増えても、メニューのボタンがはみ出さないように詰める */
+@media (max-width: 31rem) {
+  .portal-header-inner { column-gap: .5rem; }
+  .portal-bell, .portal-help { padding-inline: .375rem; }
+  .portal-update-button { padding-inline: .375rem; }
+  .portal-menu summary { padding-inline: .5rem; font-size: .9375rem; }
+  .portal-menu summary::after { margin-inline-start: .25rem; }
+}
