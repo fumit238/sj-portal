@@ -6,6 +6,7 @@
 - 通知は「自分あての更新」なのでメニューには入れず、ヘッダー右上のベル（未読数つき）に置く。
 """
 
+import re
 from dataclasses import dataclass
 
 from django import template
@@ -16,6 +17,31 @@ from portal.accounts.team_access import team_role
 
 
 register = template.Library()
+
+# 変更内容（CHANGELOG.md の書き方）のうち、太字 **…** と `…` だけを画面の形にする
+_NOTE_MARKS = re.compile(r"\*\*(.+?)\*\*|`([^`]+)`")
+
+
+@register.filter
+def release_notes(text):
+    """変更内容を、記号（** や `）を見せずに表示する。ほかの文字はすべてエスケープする。"""
+    from django.utils.html import escape
+    from django.utils.safestring import mark_safe
+
+    parts, last = [], 0
+    for found in _NOTE_MARKS.finditer(text or ""):
+        parts.append(escape(found.string[last:found.start()]))
+        bold, code = found.groups()
+        parts.append(f"<strong>{escape(bold)}</strong>" if bold is not None else f"<code>{escape(code)}</code>")
+        last = found.end()
+    parts.append(escape((text or "")[last:]))
+    return mark_safe("".join(parts))
+
+
+@register.filter
+def release_notes_plain(text):
+    """小さな欄に出す短い変更内容（記号を取り除いた文字だけ）。"""
+    return _NOTE_MARKS.sub(lambda found: found.group(1) or found.group(2), text or "")
 
 STAFF = RoleGrant.Role.STAFF
 SJ = RoleGrant.Role.SJ

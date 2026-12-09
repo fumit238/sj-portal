@@ -1,4 +1,5 @@
 {% extends "accounts/base.html" %}
+{% load portal_ui %}
 {% block title %}ポータルの更新{% endblock %}
 {% block content %}
   <header class="page-heading">
@@ -48,7 +49,7 @@
     <section class="section-divider update-release" aria-labelledby="update-release-title">
       <h2 id="update-release-title">{{ release.name }}</h2>
       <p class="table-note">{% if release.published_at %}公開：{{ release.published_at|slice:":10" }}　{% endif %}今の版 {{ current_version }} → 新しい版 {{ release.version }}</p>
-      {% if release.notes %}<div class="update-notes">{{ release.notes }}</div>{% endif %}
+      {% if release.notes %}<div class="update-notes">{{ release.notes|release_notes }}</div>{% endif %}
 
       {% if progress.running %}
         <p class="table-note">いま更新の途中です。</p>

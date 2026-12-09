@@ -189,6 +189,9 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = False  # 大学ドメイン全体には影響�
 SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
+# Cross-Origin-Opener-Policy は https でしか効かない。学内で http のまま（アドレスの番号で）開くと、
+# ブラウザーが「無視した」という警告を毎回出すだけなので、http のときは送らない
+SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin" if USE_HTTPS else None
 X_FRAME_OPTIONS = "DENY"
 if env_bool("DJANGO_BEHIND_PROXY", False):
     # TLS をリバースプロキシで終端する構成のとき

@@ -44,6 +44,11 @@ class Walk:
         print(f"■ {title}")
 
     def watch(self, page, who):
+        # 確認の小窓（「よろしいですか？」）は、利用者と同じく「OK」を押す。出た文は記録に残す
+        def answer(dialog):
+            print(f"  確認の小窓（{who}）：{dialog.message}")
+            dialog.accept()
+        page.on("dialog", answer)
         page.on("console", lambda m: m.type == "error" and self.console_errors.append(f"{who}: {m.text}"))
         page.on("pageerror", lambda e: self.console_errors.append(f"{who}: {e}"))
 
@@ -84,7 +89,6 @@ def staff_setup(page, walk, sj_id, sj_password):
     page.get_by_role("button", name="下書きを保存して確認へ").click()
     page.wait_for_load_state()
     walk.shot(page, "staff-announcement-draft")
-    page.once("dialog", lambda dialog: dialog.accept())
     page.get_by_role("button", name="SJ全員に配信する").click()
     page.wait_for_load_state()
     walk.shot(page, "staff-announcement-sent")
@@ -136,7 +140,6 @@ def sj_work(page, walk):
     page.get_by_role("link", name=re.compile("通し試験：名簿の整理")).first.click()
     page.wait_for_load_state()
     walk.shot(page, "sj-request-detail")
-    page.once("dialog", lambda dialog: dialog.accept())
     page.get_by_role("button", name="引き受ける").click()
     page.wait_for_load_state()
     walk.shot(page, "sj-request-accepted")
@@ -210,7 +213,6 @@ def staff_update(page, walk, target):
     button.click()
     expect(page.locator(".portal-update-panel")).to_contain_text(f"新しい版 {target} があります")
     walk.shot(page, "staff-update-button-open")
-    page.once("dialog", lambda dialog: dialog.accept())
     page.locator(".portal-update-panel").get_by_role("button", name="今すぐ更新する").click()
     page.wait_for_load_state()
     walk.shot(page, "staff-update-started")

@@ -12,6 +12,10 @@
       <dt>関連する企画</dt><dd><a href="{% url 'planning:detail' task.project_id %}">{{ task.project.name }}</a></dd>
     {% endif %}
     <dt>業務内容</dt><dd>{{ task.description|default:"―"|linebreaksbr }}</dd>
+    {% if source_request %}
+      {# 依頼内容は宛先のSJと職員だけが読めるので、仕事分担表には載せず、元の依頼へ案内する #}
+      <dt>業務依頼</dt><dd><a href="{% url 'work_requests:detail' source_request.pk %}">依頼内容を見る</a>（依頼元：{{ source_request.requester.display_name }}）</dd>
+    {% endif %}
     <dt>主担当・共同担当</dt><dd>{% for item in task.listed_assignments %}
       <div>{{ item.get_role_display }}・{{ item.user.display_name }}</div>
     {% empty %}―{% endfor %}</dd>

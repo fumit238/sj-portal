@@ -46,7 +46,7 @@
               {% else %}
                 <p class="portal-update-title">新しい版 {{ ui.update_release.version }} があります</p>
                 <p class="portal-update-sub">今の版は {{ site.app_version }} です。更新の間（1〜3分）は、ポータルを開けません。</p>
-                {% if ui.update_release.notes %}<div class="portal-update-notes">{{ ui.update_release.notes|truncatechars:400 }}</div>{% endif %}
+                {% if ui.update_release.notes %}<div class="portal-update-notes">{{ ui.update_release.notes|release_notes_plain|truncatechars:400 }}</div>{% endif %}
                 <form method="post" action="{% url 'accounts:portal_update' %}" data-confirm-message="ポータルを {{ ui.update_release.version }} に更新します。更新の間（1〜3分）は、誰もポータルを開けません。SJが日報を書いている途中でないか確かめてから進めてください。よろしいですか？">
                   {% csrf_token %}
                   <input type="hidden" name="action" value="start">

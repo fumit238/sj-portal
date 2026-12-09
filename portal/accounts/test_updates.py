@@ -24,7 +24,7 @@ from .models import RoleGrant
 ASSETS = "https://api.github.com/repos/example/sj-portal/releases/assets/"
 
 
-def _release_json(version="9.1", with_assets=True):
+def _release_json(version="9.1", with_assets=True, notes="・日報の画面を改善"):
     assets = []
     if with_assets:
         assets = [
@@ -32,7 +32,7 @@ def _release_json(version="9.1", with_assets=True):
             {"name": f"SJPortal-{version}.zip.sha256", "url": f"{ASSETS}2", "size": 64},
         ]
     return {
-        "tag_name": f"v{version}", "name": f"SJ業務ポータル {version}", "body": "・日報の画面を改善",
+        "tag_name": f"v{version}", "name": f"SJ業務ポータル {version}", "body": notes,
         "published_at": "2026-12-10T00:00:00Z", "html_url": "https://github.com/example/sj-portal/releases/tag/v9.1",
         "assets": assets,
     }
@@ -67,8 +67,8 @@ class UpdateTestBase(TestCase):
         override.enable()
         self.addCleanup(override.disable)
 
-    def write_check(self, version="9.1", with_assets=True):
-        with patch("urllib.request.urlopen", return_value=_Response(json.dumps(_release_json(version, with_assets)).encode())):
+    def write_check(self, version="9.1", with_assets=True, **release):
+        with patch("urllib.request.urlopen", return_value=_Response(json.dumps(_release_json(version, with_assets, **release)).encode())):
             return updates.check_for_update()
 
 
@@ -231,6 +231,22 @@ class UpdateScreenTests(UpdateTestBase):
         self.write_check("9.0")
         self.client.force_login(self.staff)
         self.assertNotContains(self.client.get(reverse("reports:list")), "data-update-menu")
+
+    def test_release_notes_show_bold_without_markdown_marks(self):
+        from portal.accounts.templatetags.portal_ui import release_notes, release_notes_plain
+
+        notes = "- **右上の「更新」ボタン**：`APP_VERSION` を上げる <script>"
+        self.assertEqual(
+            release_notes(notes),
+            "- <strong>右上の「更新」ボタン</strong>：<code>APP_VERSION</code> を上げる &lt;script&gt;",
+        )
+        self.assertEqual(release_notes_plain(notes), "- 右上の「更新」ボタン：APP_VERSION を上げる <script>")
+        self.write_check("9.1", notes=notes)
+        self.client.force_login(self.staff)
+        page = self.client.get(reverse("accounts:portal_update"))
+        self.assertContains(page, "<strong>右上の「更新」ボタン</strong>")
+        self.assertNotContains(page, "**右上")
+        self.assertContains(page, "を上げる &lt;script&gt;")  # 変更内容の中の記号は、そのまま文字として出る
 
     def test_sj_does_not_see_server_update_notice(self):
         self.write_check("9.1")

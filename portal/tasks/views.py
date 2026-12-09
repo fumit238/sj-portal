@@ -68,6 +68,7 @@ def detail(request, task_id):
     shown_at = timezone.now()
     response = render(request, "tasks/detail.html", {
         "task": task, "can_edit": can_edit, "updates": task.updates.select_related("actor", "report"),
+        "source_request": _source_request(request.user, task),
         "due_late": bool(task.due_date and task.due_date < timezone.localdate() and task.status not in CLOSED_STATUSES),
     })
     Notification.objects.filter(
@@ -75,6 +76,14 @@ def detail(request, task_id):
         read_at__isnull=True, created_at__lte=shown_at,
     ).update(read_at=shown_at)
     return response
+
+
+def _source_request(user, task):
+    """業務依頼を引き受けてできた業務なら、その依頼（依頼内容を読める人にだけ。宛先のSJと職員）。"""
+    from portal.work_requests.access import readable_requests  # 業務依頼は仕事分担表を使うので、ここで読み込む
+
+    role = RoleGrant.Role.STAFF if RoleGrant.Role.STAFF in board_roles(user) else RoleGrant.Role.SJ
+    return readable_requests(user, role).select_related("requester").filter(accepted_task=task).first()
 
 
 @board_member_required

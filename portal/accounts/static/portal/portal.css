@@ -600,7 +600,8 @@ p[role="status"] {
 
 @media (max-width: 31rem) {
   /* 項目名と値を横に並べたまま幅を詰め、1件あたりの縦の長さを抑える */
-  .record-set tbody td { grid-template-columns: 6.5rem minmax(0, 1fr); gap: .5rem; padding-inline: .6rem; }
+  /* 項目名の欄は「手伝ってほしいこと」（9文字）が1行に収まる幅にする */
+  .record-set tbody td { grid-template-columns: 7.75rem minmax(0, 1fr); gap: .5rem; padding-inline: .6rem; }
   .record-set tbody td .mobile-label { font-size: .8125rem; }
   .portal-bell-label, .portal-help-label { display: none; }
   .home-summary { flex-direction: column; }
@@ -1539,3 +1540,7 @@ body:not(:has(.portal-global-nav)) .portal-content { max-width: 30rem; padding-t
   .portal-menu summary { padding-inline: .5rem; font-size: .9375rem; }
   .portal-menu summary::after { margin-inline-start: .25rem; }
 }
+
+/* フォームの下に離して置く、控えめな操作（初回のパスワード変更の「ログアウト」など） */
+.form-aside { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.form-aside p { margin: 0 0 .5rem; font-size: .875rem; color: var(--text-sub); }

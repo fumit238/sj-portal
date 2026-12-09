@@ -38,6 +38,16 @@ class PortalLayoutTests(TestCase):
         self.assertNotContains(response, 'class="portal-sidebar"')
         self.assertContains(response, "パスワードの変更")
 
+    def test_first_login_logout_is_set_apart_from_change_button(self):
+        # 初回は上の帯にログアウトがないので、ページの下に離して控えめに出す（「変更する」と押し間違えない）
+        self.client.force_login(self.pending)
+        response = self.client.get(reverse("accounts:password_change"))
+        self.assertContains(response, 'class="form-aside"')
+        self.assertContains(response, '<button type="submit" class="button-quiet">ログアウト</button>', html=True)
+        # ふだんのパスワード変更では、上の帯のログアウトだけ
+        self.client.force_login(self.sj)
+        self.assertNotContains(self.client.get(reverse("accounts:password_change")), 'class="form-aside"')
+
     def test_install_page_and_manifest_can_be_loaded_without_signing_in(self):
         url = reverse("pwa_manifest")
         login = self.client.get(reverse("accounts:login"))
