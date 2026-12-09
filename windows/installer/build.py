@@ -67,6 +67,8 @@ def main():
     parser.add_argument("--iscc", required=True, help="Path to Inno Setup's ISCC.exe")
     parser.add_argument("--revision", default="HEAD", help="Committed Git revision to package")
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
+    parser.add_argument("--python-installer", type=Path,
+                        help="同梱する Python の公式インストーラー（python-3.x.y-amd64.exe）。Python が入っていないパソコンに先に入れる")
     parser.add_argument("--signtool", help="Path to Windows SDK SignTool.exe")
     parser.add_argument("--thumbprint", help="Approved code signing certificate in the current user's Personal store")
     parser.add_argument("--timestamp-url", help="RFC 3161 timestamp URL approved by the certificate provider")
@@ -95,21 +97,26 @@ def main():
 
         recipe = staging / INSTALLER.name
         shutil.copyfile(INSTALLER, recipe)
-        subprocess.run([
-            args.iscc, f"/DPortalVersion={version}", str(recipe),
-        ], cwd=staging, check=True)
+        defines = [f"/DPortalVersion={version}"]
+        if args.python_installer:
+            (staging / "python").mkdir()
+            shutil.copyfile(args.python_installer, staging / "python" / "python-setup.exe")
+            defines.append("/DBundledPython=1")
+        if signed:
+            defines.append("/DSigned=1")
+        subprocess.run([args.iscc, *defines, str(recipe)], cwd=staging, check=True)
         executable = staging / "build" / "SJPortalSetup.exe"
         if signed:
             sign_file(executable, args.signtool, thumbprint, args.timestamp_url)
 
         args.output.mkdir(parents=True, exist_ok=True)
-        suffix = "" if signed else "-unsigned"
-        output = args.output / f"SJPortalSetup-{version}{suffix}.exe"
+        output = args.output / f"SJPortalSetup-{version}.exe"
         shutil.copyfile(executable, output)
         print(f"Source revision: {revision}")
         print(f"Installer: {output}")
+        print("Python: bundled" if args.python_installer else "Python: not bundled (the PC needs Python 3.12 or later)")
         if not signed:
-            print("Unsigned test build. Keep it on the build/test PC.")
+            print("Unsigned build: Windows SmartScreen shows a warning the first time it is opened.")
 
 
 if __name__ == "__main__":

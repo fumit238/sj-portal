@@ -256,7 +256,7 @@ try {
     Write-Host "  このパソコンでは：http://localhost:$Port/"
     if ($urls.Urls.Count -gt 0) { Write-Host "  ほかのパソコンからは：$($urls.Urls[0])　（変わることがあります）" -ForegroundColor Yellow }
     Write-Host "  デスクトップの「SJ業務ポータルのアドレス（掲示用）」を開くと、SJに伝えるアドレスと QRコードを印刷できます。"
-    if (-not $SkipSystem -and -not $Unattended) { Start-Process "http://localhost:$Port/portal-address/" }
+    if (-not $SkipSystem -and -not $NoPause) { Start-Process "http://localhost:$Port/portal-address/" }
 } catch {
     Write-Host ""
     Write-Host "エラーが発生したため、途中で止まりました。" -ForegroundColor Red

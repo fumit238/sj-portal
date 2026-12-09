@@ -1,6 +1,8 @@
 # 新しい版を自動で出す。
 # main に送られるたびにテストを行い、config/settings.py の APP_VERSION がまだ出していない版なら、
-# 配布用の ZIP と SHA-256 を作って GitHub のリリース（v<版>）として出す。
+#   1. Python を同梱したインストーラー（SJPortalSetup-<版>.exe）を作り、まっさらな Windows で実際に入れて動くか試す
+#   2. 画面の「更新」ボタン用の ZIP と SHA-256 を作る
+#   3. 1 と 2 を GitHub のリリース（v<版>）として出す
 # 就職課のパソコンはこのリリースを6時間に1回確かめ、職員の画面右上に「更新」を出す。
 # 開発担当者がすること：APP_VERSION を上げ、CHANGELOG.md に「## <版>（日付）」を書いて main に送るだけ。
 name: テストと新しい版のリリース
@@ -18,15 +20,24 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  # インストーラーに同梱する Python（python.org の公式インストーラー）。版を上げるときは、
+  # https://www.python.org/downloads/windows/ の同じファイルの SHA-256 に書き換える
+  PYTHON_VERSION: "3.14.11"
+  PYTHON_SHA256: "6151191bc5710e215e92edd214056313415330105e563c8028b78054539dabae"
+
 jobs:
   test:
     name: テスト
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      new: ${{ steps.version.outputs.new }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: "3.14"
           cache: pip
       - name: 部品を入れる
         run: python -m pip install -r requirements.txt
@@ -35,11 +46,87 @@ jobs:
           DJANGO_SECRET_KEY: only-for-automated-tests
           PORTAL_DATA_DIR: ${{ runner.temp }}
         run: python manage.py test --settings=config.test_settings
+      - name: まだ出していない版か確かめる
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^APP_VERSION = "\(.*\)"$/\1/p' config/settings.py)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "new=false" >> "$GITHUB_OUTPUT"; echo "v$version はすでに出しています。"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"; echo "v$version はまだ出していません。"
+          fi
+
+  installer:
+    name: インストーラーを作って試す
+    needs: test
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && needs.test.outputs.new == 'true')
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: 同梱する Python を python.org から取ってきて、本物か確かめる
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP "python-$env:PYTHON_VERSION-amd64.exe"
+          Invoke-WebRequest "https://www.python.org/ftp/python/$env:PYTHON_VERSION/python-$env:PYTHON_VERSION-amd64.exe" -OutFile $out
+          $hash = (Get-FileHash $out -Algorithm SHA256).Hash
+          if ($hash -ne $env:PYTHON_SHA256) { throw "Python のインストーラーの SHA-256 が違います：$hash" }
+          $signature = Get-AuthenticodeSignature $out
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Python Software Foundation') {
+            throw "Python のインストーラーの署名を確かめられません：$($signature.Status) $($signature.SignerCertificate.Subject)"
+          }
+          "PYTHON_INSTALLER=$out" >> $env:GITHUB_ENV
+      - name: Inno Setup を用意する
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --yes --no-progress | Out-Null }
+          if (-not (Test-Path $iscc)) { throw "Inno Setup を用意できませんでした。" }
+          "ISCC=$iscc" >> $env:GITHUB_ENV
+      - name: インストーラーを作る
+        shell: pwsh
+        env:
+          PYTHONUTF8: "1"
+        run: python windows/installer/build.py --iscc $env:ISCC --python-installer $env:PYTHON_INSTALLER --output dist
+      - name: まっさらな Windows に入れて、ポータルが動くか試す
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem dist\SJPortalSetup-*.exe).FullName
+          $log = Join-Path $env:RUNNER_TEMP "installer.log"
+          $process = Start-Process $exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/PORTALTEST=1', "/LOG=$log" -Wait -PassThru
+          $ok = $false
+          if ($process.ExitCode -eq 0) {
+            foreach ($i in 1..30) {
+              try {
+                $response = Invoke-WebRequest "http://127.0.0.1:8000/robots.txt" -UseBasicParsing -TimeoutSec 5
+                if ($response.StatusCode -eq 200) { $ok = $true; break }
+              } catch { }
+              Start-Sleep -Seconds 4
+            }
+          }
+          if (-not $ok) {
+            Get-Content $log -ErrorAction SilentlyContinue | Select-Object -Last 40
+            Get-ChildItem C:\SJPortal\data\logs -Filter setup-*.log -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName | Select-Object -Last 60 }
+            throw "インストーラーで入れたポータルが動きませんでした（終了コード $($process.ExitCode)）。"
+          }
+          Write-Host "インストーラーで入れたポータルが動きました。"
+          Get-ChildItem "$env:ProgramFiles\Python3*\python.exe" | ForEach-Object { Write-Host "同梱の Python：$($_.FullName)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: dist/SJPortalSetup-*.exe
+          if-no-files-found: error
+          retention-days: 7
 
   release:
     name: 新しい版のリリース
-    needs: test
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [test, installer]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.outputs.new == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -47,8 +134,12 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
-      - name: まだ出していない版なら、リリースを出す
+          python-version: "3.14"
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+          path: installer
+      - name: リリースを出す（ZIP・SHA-256・インストーラー）
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python windows/release.py --if-new
+        run: python windows/release.py --if-new --asset "installer/SJPortalSetup-${{ needs.test.outputs.version }}.exe"

@@ -60,6 +60,8 @@ def main():
     parser = argparse.ArgumentParser(description="新しい版を GitHub のリリースとして出す")
     parser.add_argument("--dry-run", action="store_true", help="ZIP を作って確かめるだけで、GitHub には出さない")
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
+    parser.add_argument("--asset", type=Path, action="append", default=[],
+                        help="リリースに一緒に付けるファイル（インストーラーなど）。何度でも指定できる")
     parser.add_argument("--if-new", action="store_true", help="その版のリリースがすでにあれば、何もせずに終える（GitHub Actions 用）")
     args = parser.parse_args()
 
@@ -98,7 +100,10 @@ def main():
     pushed = run("git", "branch", "-r", "--contains", head, check=False)
     if "origin/" not in pushed:
         sys.exit("このコミットがまだ GitHub に push されていません。push してから実行してください。")
-    run(gh, "release", "create", tag, str(package), str(checksum),
+    for asset in args.asset:
+        if not asset.is_file():
+            sys.exit(f"リリースに付けるファイルがありません：{asset}")
+    run(gh, "release", "create", tag, str(package), str(checksum), *(str(asset) for asset in args.asset),
         "--title", f"SJ業務ポータル {version}", "--notes-file", str(notes_file), "--target", head, capture=False)
     print(f"リリース {tag} を出しました。就職課のポータルには、6時間以内（職員が「今すぐ確かめる」を押せばすぐ）に表示されます。")
 
