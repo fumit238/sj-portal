@@ -42,8 +42,9 @@ jobs:
           Write-Host "公開中の最新の版：$latest　導入する版：$env:INSTALL_AS"
           "LATEST=$latest" >> $env:GITHUB_ENV
           $settings = Get-Content config/settings.py -Raw -Encoding utf8
-          $settings = $settings -replace '(?m)^APP_VERSION = ".*"$', "APP_VERSION = `"$env:INSTALL_AS`""
+          $settings = $settings -replace '(?m)^APP_VERSION = "[^"]*"', "APP_VERSION = `"$env:INSTALL_AS`""
           [IO.File]::WriteAllText("$PWD/config/settings.py", $settings)
+          if (-not (Select-String -Path config/settings.py -Pattern ('APP_VERSION = "' + $env:INSTALL_AS + '"') -SimpleMatch -Quiet)) { throw "版の番号を書き換えられませんでした。" }
           git -c user.name=walkthrough -c user.email=walkthrough@example.invalid commit -q -am "通しの試験のための古い版の番号"
 
       - uses: ./.github/actions/build-installer
