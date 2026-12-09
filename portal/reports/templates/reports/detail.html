@@ -1,0 +1,74 @@
+{% extends "reports/base.html" %}
+{% block title %}日報{% endblock %}
+{% block content %}
+  <p class="back-link"><a href="{% url 'reports:list' %}">日報一覧</a></p>
+  <header class="page-heading">
+    <div>
+      <h1>{{ report.work_date|date:"Y年n月j日（D）" }}の日報</h1>
+      <p class="page-sub">{{ report.author.display_name }}</p>
+    </div>
+    {% if can_edit %}<div class="page-actions"><a class="button button-quiet" href="{% url 'reports:correct' report.id %}">日報を訂正</a></div>{% endif %}
+  </header>
+  {% if clear_draft %}<span hidden data-draft-clear="{{ clear_draft }}"></span>{% endif %}
+
+  {% if finish %}
+    <section class="finish-panel" aria-labelledby="finish-title">
+      <div class="finish-body">
+        <h2 id="finish-title" tabindex="-1">日報を登録しました。今日もお疲れさまでした。</h2>
+        {% if finish.season_note %}<p class="finish-words">{{ finish.season_note }}</p>{% endif %}
+        <dl class="finish-stats">
+          <div><dt>今日の勤務</dt><dd>{{ finish.duration }}</dd></div>
+          <div><dt>{{ finish.month_label }}の日報</dt><dd>{{ finish.month_days }}日分</dd></div>
+          <div><dt>今月の「ありがとう」</dt><dd>{{ finish.thanks }}件</dd></div>
+          <div><dt>次のシフト</dt><dd>{{ finish.next_shift|default:"未定" }}</dd></div>
+        </dl>
+        <div class="finish-actions"><a class="button" href="{% url 'home' %}">ホームに戻る</a>
+          <form method="post" action="{% url 'accounts:logout' %}" data-logout class="inline-form">{% csrf_token %}<button class="button-quiet" type="submit">ログアウトして終わる</button></form></div>
+      </div>
+    </section>
+  {% else %}
+    {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+  {% endif %}
+
+  <dl class="detail-list">
+    <dt>出退勤時刻（参考）</dt>
+    <dd>{{ report.reference_started_at|time:"H:i" }}〜{{ report.reference_ended_at|time:"H:i" }}</dd>
+    <dt>本日の業務内容</dt>
+    <dd>{{ report.work_summary|linebreaksbr }}</dd>
+    <dt>引き継ぎ</dt>
+    <dd>{{ report.handover|default:"―"|linebreaksbr }}</dd>
+  </dl>
+  {% if task_updates %}
+    <h2>この日報に記録した業務</h2>
+    <ul class="plain-list">
+      {% for update in task_updates %}
+        <li><a href="{% url 'tasks:detail' update.task_id %}">{{ update.task.title }}</a>
+          <span class="state-label">{{ update.get_new_status_display }}</span>
+          {% if update.next_action %}<p>{{ update.next_action|linebreaksbr }}</p>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <div class="report-thanks">
+    {% if can_thank %}
+      <form method="post" action="{% url 'reports:thank' report.id %}">
+        {% csrf_token %}
+        <button type="submit" class="thanks-button" aria-pressed="{{ thanked|yesno:'true,false' }}">{% if thanked %}ありがとうを送りました{% else %}ありがとう{% endif %}</button>
+      </form>
+    {% endif %}
+    {% if thanks_names %}
+      <p>ありがとう {{ thanks_names|length }}：{{ thanks_names|join:"、" }}</p>
+    {% elif can_thank %}
+      <p>読んで助かったら押してください。{{ report.author.display_name }}さんに通知が届きます。</p>
+    {% else %}
+      <p>まだ「ありがとう」は届いていません。</p>
+    {% endif %}
+  </div>
+
+  <nav class="pager" aria-label="ほかの日報">
+    {% if newer %}<a class="pager-prev" href="{% url 'reports:detail' newer.id %}"><span>新しい日報</span>{{ newer.work_date|date:"n/j（D）" }} {{ newer.author.display_name }}</a>{% else %}<span></span>{% endif %}
+    {% if older %}<a class="pager-next" href="{% url 'reports:detail' older.id %}"><span>古い日報</span>{{ older.work_date|date:"n/j（D）" }} {{ older.author.display_name }}</a>{% endif %}
+  </nav>
+  {% if can_view_history %}<p class="report-nav"><a href="{% url 'reports:history' report.id %}">訂正履歴を見る</a></p>{% endif %}
+{% endblock %}

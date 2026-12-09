@@ -1,0 +1,12 @@
+{% extends "accounts/base.html" %}
+{% block title %}アカウントの停止{% endblock %}
+{% block content %}
+  <h1>{{ kind_label }}アカウントを停止しますか？</h1>
+  <p><strong>{{ member.display_name }}</strong>（{% if kind == "staff" %}{{ member.email }}{% else %}{{ member.login_id }}{% endif %}）</p>
+  <p id="suspend-impact">停止すると本人はログインできなくなります。利用中のセッションも終了し、これまでの日報や操作履歴は保存されます。あとから「再開」で戻せます。</p>
+  <form method="post" class="action-row" aria-describedby="suspend-impact">
+    {% csrf_token %}
+    <a class="button button-quiet" href="{% url 'accounts:member_list' %}">アカウント管理へ戻る</a>
+    <button class="button-danger" type="submit" name="confirm" value="stop">アカウントを停止する</button>
+  </form>
+{% endblock %}

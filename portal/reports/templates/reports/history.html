@@ -1,0 +1,20 @@
+{% extends "reports/base.html" %}
+{% block title %}日報の訂正履歴{% endblock %}
+{% block content %}
+  <p><a href="{% url 'reports:detail' report.id %}">日報に戻る</a></p>
+  <h1>日報の訂正履歴</h1>
+  <p>{{ report.author.display_name }}さんの日報を、新しい版から表示しています。</p>
+  {% for revision in revisions %}
+    <article class="revision">
+      <h2>第{{ revision.revision_no }}版{% if revision.revision_no == 1 %}（初回登録）{% endif %}</h2>
+      <p>{{ revision.edited_at|date:"Y/m/d H:i" }}　{{ revision.edited_by.display_name }}</p>
+      <dl>
+        <dt>出勤日</dt><dd>{{ revision.snapshot.work_date }}</dd>
+        <dt>出退勤時刻（参考）</dt><dd>{{ revision.snapshot.start_time }}〜{{ revision.snapshot.end_time }}</dd>
+        <dt>本日の業務内容</dt><dd>{{ revision.snapshot.work_summary|linebreaksbr }}</dd>
+        <dt>引き継ぎ</dt><dd>{{ revision.snapshot.handover|default:"―"|linebreaksbr }}</dd>
+      </dl>
+    </article>
+  {% endfor %}
+  {% include "reports/pagination.html" with page=revisions %}
+{% endblock %}

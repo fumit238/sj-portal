@@ -1,0 +1,25 @@
+{% extends "tasks/base.html" %}
+{% block title %}個別メッセージ{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <h1>個別メッセージ</h1>
+    <div class="page-actions">
+      {% if can_start %}<a class="button" href="{% url 'messaging:start' %}">新しいメッセージを送る</a>{% endif %}
+    </div>
+  </header>
+  {% if rows %}
+    <ul class="notice-list">
+      {% for conversation, peer in rows %}
+        <li{% if conversation.has_unread %} class="is-unread"{% endif %}>
+          {% if conversation.has_unread %}<div class="notice-list-tags"><span class="state-label state-urgent">未読</span></div>{% endif %}
+          <a href="{% url 'messaging:detail' conversation.id %}">{{ peer.display_name }}さんとの会話</a>
+          <span class="notice-list-meta">最終更新 {{ conversation.updated_at|date:"Y/m/d（D） H:i" }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    {% url 'messaging:start' as start_url %}
+    {% if can_start %}{% include "accounts/empty_state.html" with title="会話はまだありません" text="1対1で連絡したいときは、ここから新しいメッセージを送れます。" url=start_url label="新しいメッセージを送る" %}
+    {% else %}{% include "accounts/empty_state.html" with title="会話はまだありません" text="メッセージが届くと、ここに表示されます。" %}{% endif %}
+  {% endif %}
+{% endblock %}

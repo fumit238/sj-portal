@@ -1,0 +1,20 @@
+{% extends "tasks/base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+  <nav class="work-nav" aria-label="戻る">
+    {% if event %}<a href="{% url 'schedule:detail' event.id %}">イベントの詳細</a>{% endif %}
+    <a href="{% url 'schedule:index' %}">予定</a>
+  </nav>
+  <h1>{{ heading }}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {% if reload_required %}
+      <p role="alert">編集画面の情報を確認できませんでした。下の入力内容を控え、イベントの詳細から編集画面を開き直してください。</p>
+    {% else %}
+      {% include "accounts/form_summary.html" %}
+    {% endif %}
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    {% for field in form.visible_fields %}<div>{{ field.as_field_group }}</div>{% endfor %}
+    {% if not reload_required %}<button type="submit">保存する</button>{% endif %}
+  </form>
+{% endblock %}

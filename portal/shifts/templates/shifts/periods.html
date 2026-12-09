@@ -1,0 +1,29 @@
+{% extends "shifts/base.html" %}
+{% block title %}時限の時刻{% endblock %}
+{% block content %}
+  <header class="page-heading"><h1>時限の時刻</h1></header>
+  <p class="page-lead">シフトの時限ごとに、開始と終了の時刻を入れてください。SJ が日報を書くとき、その日のシフトから出勤・退勤の時刻が自動で入ります（SJ はあとから直せます）。</p>
+  {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+  {% if has_errors %}<p role="alert">入力に誤りがあります。赤い表示の時限を直してください。</p>{% endif %}
+  <form method="post" class="period-form">
+    {% csrf_token %}
+    <div class="period-table-wrap">
+    <table class="work-table period-table">
+      <thead><tr><th scope="col">時限</th><th scope="col">開始</th><th scope="col">終了</th></tr></thead>
+      <tbody>
+        {% for period in periods %}
+          <tr{% if period.error %} class="has-error"{% endif %}>
+            <th scope="row">{{ period.label }}</th>
+            <td><label class="visually-hidden" for="start-{{ period.pk }}">{{ period.label }}の開始</label>
+              <input type="time" id="start-{{ period.pk }}" name="start-{{ period.pk }}" value="{{ period.form_start }}"{% if period.error %} aria-invalid="true" aria-describedby="error-{{ period.pk }}"{% endif %}></td>
+            <td><label class="visually-hidden" for="end-{{ period.pk }}">{{ period.label }}の終了</label>
+              <input type="time" id="end-{{ period.pk }}" name="end-{{ period.pk }}" value="{{ period.form_end }}"{% if period.error %} aria-invalid="true" aria-describedby="error-{{ period.pk }}"{% endif %}>
+              {% if period.error %}<p class="errorlist" id="error-{{ period.pk }}">{{ period.error }}</p>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <div class="form-actions"><button type="submit">時刻を保存</button></div>
+  </form>
+{% endblock %}

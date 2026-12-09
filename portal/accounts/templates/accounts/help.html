@@ -1,0 +1,57 @@
+{% extends "accounts/base.html" %}
+{% block title %}使い方{% endblock %}
+{% block page_class %}help-page{% endblock %}
+{% block content %}
+  <h1>使い方</h1>
+  <p class="page-lead">目的の項目の「開く」から、その画面に移動します。</p>
+
+  {% if groups %}
+    <nav class="help-toc" aria-label="この画面の中の見出し">
+      <ul>
+        {% for title, items in groups %}<li><a href="#help-{{ forloop.counter }}">{{ title }}</a></li>{% endfor %}
+        <li><a href="#help-contact">連絡の使い分け</a></li>
+        <li><a href="#help-trouble">困ったとき</a></li>
+      </ul>
+    </nav>
+
+    {% for title, items in groups %}
+      <section class="help-section" id="help-{{ forloop.counter }}" aria-labelledby="help-{{ forloop.counter }}-title">
+        <h2 id="help-{{ forloop.counter }}-title">{{ title }}</h2>
+        <ul class="help-list">
+          {% for item in items %}
+            <li class="help-item">
+              <div class="help-item-body">
+                <strong class="help-want">{{ item.want }}</strong>
+                <span class="help-where">場所：{{ item.where }}</span>
+                {% if item.note %}<span class="help-note">{{ item.note }}</span>{% endif %}
+              </div>
+              <a class="button button-quiet button-small" href="{{ item.url }}" aria-label="{{ item.want }}の画面を開く">開く</a>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endfor %}
+  {% endif %}
+
+  <section class="help-section" id="help-contact" aria-labelledby="help-contact-title">
+    <h2 id="help-contact-title">連絡の使い分け</h2>
+    <div class="work-table-wrap" role="region" aria-label="連絡の使い分けの表" tabindex="0">
+      <table class="work-table help-table">
+        <thead><tr><th scope="col"></th><th scope="col">お知らせ</th><th scope="col">個別メッセージ</th><th scope="col">通知（右上のベル）</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">何に使う</th><td>職員からSJ全員への掲示</td><td>職員とSJの1対1のやり取り</td><td>自分に関係する新しい出来事の知らせ</td></tr>
+          <tr><th scope="row">誰が出せる</th><td>職員</td><td>職員・SJのどちらからでも</td><td>ポータルが自動で出す</td></tr>
+          <tr><th scope="row">返信</th><td>できない</td><td>できる（ファイルも添付できる）</td><td>―</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="help-section" id="help-trouble" aria-labelledby="help-trouble-title">
+    <h2 id="help-trouble-title">困ったとき</h2>
+    <dl class="help-trouble">
+      {% for question, answer in troubles %}<dt>{{ question }}</dt><dd>{{ answer }}</dd>{% endfor %}
+    </dl>
+    <p>それでも分からないときは、{% if site.contact %}{{ site.contact }}{% else %}就職課の職員{% endif %}に聞いてください。{% if is_staff_member %}導入・更新・パソコンの管理は、手引き（PDF）の8〜11章にあります。{% endif %}</p>
+  </section>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "tasks/base.html" %}
+{% block title %}{{ event.title }}{% endblock %}
+{% block content %}
+  <nav class="work-nav" aria-label="イベントの操作">
+    <a href="{% url 'schedule:index' %}?date={{ start|date:'Y-m-d' }}">予定</a>
+    {% if can_edit %}<a href="{% url 'schedule:edit' event.id %}">イベントを編集</a>{% endif %}
+    {% if can_edit and event.state != "canceled" %}<a href="{% url 'schedule:cancel' event.id %}">イベントを中止する</a>{% endif %}
+  </nav>
+  <h1>{{ event.title }}</h1>
+  {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+  <dl>
+    <dt>状態</dt><dd>{{ event.get_state_display }}</dd>
+    <dt>日時</dt>
+    <dd>
+      {% if event.all_day %}
+        {{ start|date:"Y/m/d" }}{% if start.date != end.date %}〜{{ end|date:"Y/m/d" }}{% endif %}・終日
+      {% else %}{{ start|date:"Y/m/d H:i" }}〜{{ end|date:"Y/m/d H:i" }}{% endif %}
+    </dd>
+    <dt>責任者</dt><dd>{{ event.owner.display_name }}</dd>
+    {% if event.location %}<dt>場所</dt><dd>{{ event.location }}</dd>{% endif %}
+    {% if event.project %}
+      <dt>関連する企画</dt><dd><a href="{% url 'planning:detail' event.project_id %}">{{ event.project.name }}</a></dd>
+    {% endif %}
+  </dl>
+{% endblock %}

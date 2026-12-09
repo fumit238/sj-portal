@@ -1,0 +1,26 @@
+{% load static %}<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>エラーが発生しました | SJ業務ポータル</title>
+  <link rel="stylesheet" href="{% static 'portal/portal.css' %}">
+</head>
+<body>
+  {# サーバーエラー時はデータベースに触れないよう、ログイン情報やメニューを出さない #}
+  <header class="portal-header">
+    <div class="portal-header-inner"><span class="portal-brand"><span class="portal-system">SJ業務ポータル</span></span></div>
+  </header>
+  <div class="portal-shell">
+    <main id="main-content" class="portal-content">
+      <div class="portal-page">
+        <h1>エラーが発生しました</h1>
+        <p>システムで問題が起きたため、画面を表示できませんでした。直前の操作が保存されていない可能性があります。</p>
+        <p>少し時間をおいてから開き直してください。続く場合は、操作した時刻と画面を就職課の職員に伝えてください。</p>
+        <p class="page-actions"><a class="button" href="/">ホームへ戻る</a></p>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

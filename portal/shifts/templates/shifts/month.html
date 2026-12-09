@@ -1,0 +1,28 @@
+{% extends "shifts/base.html" %}
+{% block title %}月間シフト{% endblock %}
+{% block page_class %}shift-month-page{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <h1>{{ month_label }}の月間シフト</h1>
+    <div class="page-actions">
+      {% if can_edit %}<a class="button" href="{% url 'shifts:mine' %}?month={{ month }}">自分の勤務希望を入力・変更</a>{% endif %}
+      <button type="button" class="button-quiet" data-print>印刷する</button>
+      <a class="button button-quiet" href="{% url 'shifts:export' %}?month={{ month }}" download>Excel で保存</a>
+    </div>
+  </header>
+  <p class="page-lead">入力された勤務希望が、そのまま勤務日です。<span class="screen-only">「Excel で保存」は、この表と同じ形の Excel ファイルを保存します。</span></p>
+  <p class="print-only print-meta">{{ printed_at|date:"Y年n月j日 H:i" }} 時点</p>
+  {% if members %}
+    <form method="get" action="{% url 'shifts:mine' %}" class="member-picker">
+      <input type="hidden" name="month" value="{{ month }}">
+      <label for="proxy-member">SJの勤務希望を代わりに入力する</label>
+      <select id="proxy-member" name="member">
+        {% for member in members %}<option value="{{ member.pk }}">{{ member.display_name }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="button-quiet">入力画面を開く</button>
+      <span class="helptext">急な交代などで、本人が入力できないときに使います。保存すると本人に通知が届きます。</span>
+    </form>
+  {% endif %}
+  {% include "shifts/navigation.html" %}
+  {% include "shifts/grid.html" %}
+{% endblock %}

@@ -1,0 +1,10 @@
+<nav aria-label="表示する月" class="shift-nav">
+  {% if previous %}<a href="?month={{ previous }}{% if by_staff %}&amp;member={{ owner.pk }}{% endif %}">前月</a>{% endif %}
+  <form method="get">
+    <label for="shift-month">表示月</label>
+    <input type="month" id="shift-month" name="month" value="{{ month }}" required>
+    {% if by_staff %}<input type="hidden" name="member" value="{{ owner.pk }}">{% endif %}
+    <button type="submit">表示</button>
+  </form>
+  {% if following %}<a href="?month={{ following }}{% if by_staff %}&amp;member={{ owner.pk }}{% endif %}">翌月</a>{% endif %}
+</nav>

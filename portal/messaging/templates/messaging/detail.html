@@ -1,0 +1,31 @@
+{% extends "tasks/base.html" %}
+{% block title %}{{ peer.display_name }}との会話{% endblock %}
+{% block content %}
+  <nav class="page-links" aria-label="関連する画面">
+    <a href="{% url 'messaging:index' %}">会話の一覧</a>
+    <a href="{% url 'announcements:notifications' %}">通知</a>
+  </nav>
+  <h1>{{ peer.display_name }}との会話</h1>
+  {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+  <ol class="conversation" aria-label="メッセージ履歴">
+    {% for item in conversation_messages %}
+      <li{% if item.sender_id == user.pk %} class="mine"{% endif %}>
+        <strong>{{ item.sender.display_name }}</strong>{% if item.sender_id == user.pk %}（自分）{% endif %} <small>{{ item.sent_at|date:"Y/m/d H:i" }}</small>
+        {% if item.body %}<p>{{ item.body|linebreaksbr }}</p>{% endif %}
+        {% if item.attachment %}
+          <a class="conversation-file" href="{% url 'messaging:download' conversation.id item.id %}">添付ファイル：{{ item.attachment.filename }}</a>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+  {% if can_reply %}
+    <form method="post" enctype="multipart/form-data" aria-label="返信">
+      {% csrf_token %}
+      {% include "accounts/form_summary.html" %}
+      {{ form.as_div }}
+      <button type="submit">メッセージを送る</button>
+    </form>
+  {% else %}
+    <p role="status">相手のアカウントに現在メッセージを送信できません。</p>
+  {% endif %}
+{% endblock %}

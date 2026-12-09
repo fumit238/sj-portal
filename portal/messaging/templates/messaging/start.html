@@ -1,0 +1,20 @@
+{% extends "tasks/base.html" %}
+{% block title %}新しいメッセージ{% endblock %}
+{% block content %}
+  <nav class="page-links" aria-label="関連する画面">
+    <a href="{% url 'messaging:index' %}">個別メッセージの一覧</a>
+  </nav>
+  <h1>新しいメッセージを送る</h1>
+  {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+  {% if staff %}
+    <p class="page-lead">SJ全員への連絡は<a href="{% url 'announcements:create' %}">お知らせ</a>から。</p>
+  {% else %}
+    <p class="page-lead">宛先の職員に通知が届きます。</p>
+  {% endif %}
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% include "accounts/form_summary.html" %}
+    {{ form.as_div }}
+    <button type="submit">{% if staff %}選んだSJに送る{% else %}選んだ職員に送る{% endif %}</button>
+  </form>
+{% endblock %}

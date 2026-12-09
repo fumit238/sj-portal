@@ -1,0 +1,28 @@
+{% extends "tasks/base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+  <nav class="page-links" aria-label="関連する画面">
+    <a href="{% url 'work_requests:index' %}">業務依頼の一覧</a>
+    {% if work_request %}<a href="{% url 'work_requests:detail' work_request.id %}">依頼の詳細に戻る</a>{% endif %}
+    {% if not work_request %}<a href="{% url 'tasks:workload' %}">担当状況から宛先を選ぶ</a>{% endif %}
+  </nav>
+  <h1>{{ heading }}</h1>
+  {% if not work_request %}
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    {% include "accounts/form_summary.html" %}
+    {{ form.as_div }}
+    <div class="action-row">
+      {% if work_request.sent_at %}
+        <button type="submit">条件を更新して通知</button>
+      {% elif work_request %}
+        <button type="submit">下書きを更新</button>
+      {% else %}
+        {# 入力欄で Enter を押したときは安全な「下書き」になるよう、下書きを先に置く #}
+        <button class="button-quiet" type="submit" name="action" value="draft">下書きとして保存</button>
+        <button type="submit" name="action" value="send">保存して依頼を送る</button>
+      {% endif %}
+    </div>
+  </form>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "tasks/base.html" %}
+{% block title %}予定{% endblock %}
+{% block content %}
+  <nav class="page-links" aria-label="関連する画面">
+    <a href="{% url 'shifts:month' %}?month={{ anchor|date:'Y-m' }}">月間シフト</a>
+    <a href="{% url 'planning:index' %}">企画一覧</a>
+    <a href="{% url 'tasks:board' %}">仕事分担表</a>
+  </nav>
+  <header class="schedule-heading">
+    <h1>予定</h1>
+    <a class="schedule-link" href="{% url 'schedule:create' %}?date={{ anchor|date:'Y-m-d' }}">イベントを登録</a>
+  </header>
+  <p class="page-lead">イベント・企画の予定日・業務の締切・勤務希望をまとめて表示します。</p>
+  <div class="work-nav schedule-controls">
+    <nav class="work-nav" aria-label="表示する期間">
+      <a href="?view=week&amp;date={{ anchor|date:'Y-m-d' }}"{% if view == "week" %} aria-current="page"{% endif %}>週表示</a>
+      <a href="?view=month&amp;date={{ anchor|date:'Y-m-d' }}"{% if view == "month" %} aria-current="page"{% endif %}>月表示</a>
+      <a href="?view={{ view }}">今日</a>
+    </nav>
+    <form method="get" class="schedule-jump" aria-label="日付に移動">
+      <input type="hidden" name="view" value="{{ view }}">
+      <label for="schedule-date">日付</label>
+      <input type="date" id="schedule-date" name="date" value="{{ anchor|date:'Y-m-d' }}" required>
+      <button class="button-quiet" type="submit">表示</button>
+    </form>
+  </div>
+  <nav class="work-nav schedule-controls" aria-label="前後の期間">
+    {% if previous %}<a href="?view={{ view }}&amp;date={{ previous|date:'Y-m-d' }}">‹ {% if view == "month" %}前の月{% else %}前の週{% endif %}</a>{% endif %}
+    <span class="schedule-month">
+      {% if view == "month" %}{{ anchor|date:"Y年n月" }}{% else %}{{ first_day|date:"Y年n月j日" }}〜{{ last_day|date:"n月j日" }}{% endif %}
+    </span>
+    {% if following %}<a href="?view={{ view }}&amp;date={{ following|date:'Y-m-d' }}">{% if view == "month" %}次の月{% else %}次の週{% endif %} ›</a>{% endif %}
+  </nav>
+  {% if view == "month" and not has_entries %}<p class="mobile-only portal-muted">この期間に予定はありません。</p>{% endif %}
+  <div class="work-table-wrap" role="region" aria-label="予定カレンダー" tabindex="0">
+    <table class="work-table schedule-table{% if view == 'month' %} schedule-month-grid{% else %} schedule-week-grid{% endif %}" role="table" aria-label="予定カレンダー">
+      <thead role="rowgroup"><tr role="row">{% for day_name in weekdays %}<th scope="col" role="columnheader">{{ day_name }}</th>{% endfor %}</tr></thead>
+      <tbody role="rowgroup">
+        {% for week in weeks %}
+          <tr role="row">
+            {% for day in week %}
+              <td role="cell" id="calendar-{{ day.date|date:'Y-m-d' }}" class="{% if day.outside_month %}schedule-outside{% endif %} {% if day.is_today %}schedule-today{% endif %}{% if not day.entries %} schedule-empty{% endif %}">
+                <time datetime="{{ day.date|date:'Y-m-d' }}">{{ day.date|date:"n/j" }}</time><small class="mobile-only schedule-day-name">（{{ day.weekday }}）</small>
+                {% if day.is_today %}<span class="state-label">今日</span>{% endif %}
+                {% if day.entries %}
+                  <ul>
+                    {% for item in day.entries %}
+                      <li class="schedule-item {{ item.category }} {{ item.state }}">
+                        <span class="schedule-tag">{{ item.label }}</span>
+                        <a href="{{ item.url }}">{{ item.title }}</a>
+                        {% if item.note %}<span class="schedule-note">{{ item.note }}</span>{% endif %}
+                      </li>
+                    {% endfor %}
+                  </ul>
+                {% elif view == "week" %}
+                  <small class="schedule-empty-label portal-muted">予定なし</small>
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

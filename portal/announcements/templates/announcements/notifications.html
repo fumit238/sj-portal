@@ -1,0 +1,60 @@
+{% extends "tasks/base.html" %}
+{% block title %}通知{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <h1>通知</h1>
+    {% if notifications %}
+      <form method="post" action="{% url 'announcements:mark_all_notifications_read' %}">
+        {% csrf_token %}<button class="button-quiet" type="submit">すべて既読にする</button>
+      </form>
+    {% endif %}
+  </header>
+  {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+  <p class="page-lead">項目を開くと既読になります。</p>
+  {% if notifications %}
+    <ul class="notice-list">
+      {% for notification in notifications %}
+        <li{% if not notification.read_at %} class="is-unread"{% endif %}>
+          <div class="notice-list-tags">
+            {% if not notification.read_at %}<span class="state-label state-urgent">未読</span>{% endif %}
+            {% if notification.links_to_work_request %}<span class="state-label">業務依頼</span>
+            {% elif notification.links_to_task %}<span class="state-label">担当業務</span>
+            {% elif notification.links_to_message %}<span class="state-label">個別メッセージ</span>
+            {% elif notification.links_to_account %}<span class="state-label state-urgent">ログイン</span>
+            {% elif notification.links_to_report %}<span class="state-label">日報</span>
+            {% elif notification.links_to_shift %}<span class="state-label">シフト</span>
+            {% else %}<span class="state-label">お知らせ{% if notification.is_individual %}（あなた宛て）{% endif %}</span>{% endif %}
+          </div>
+          <div class="notice-list-body">
+            {% if notification.links_to_work_request %}
+              <a href="{% url 'work_requests:detail' notification.target_id %}">{{ notification.target_title }}</a>
+              <span class="notice-list-meta">{{ notification.get_kind_display }}</span>
+            {% elif notification.links_to_task %}
+              <a href="{% url 'tasks:detail' notification.target_id %}">{{ notification.target_title }}</a>
+              <span class="notice-list-meta">{{ notification.get_kind_display }}</span>
+            {% elif notification.links_to_message %}
+              <a href="{% url 'messaging:detail' notification.message_conversation_id %}">{{ notification.target_title }}さんからの新着メッセージ</a>
+            {% elif notification.links_to_account %}
+              <a href="{% url 'accounts:member_list' %}#account-{{ notification.target_id }}">{{ notification.target_title }}さんがログインできなくなりました</a>
+              <span class="notice-list-note">パスワードを続けて間違えたため。{{ lock_minutes }}分後に自動で解除されます。本人から連絡があれば「アカウント管理」で今すぐ解除できます。</span>
+            {% elif notification.links_to_shift %}
+              <a href="{% url 'shifts:mine' %}?month={{ notification.shift_month }}">{{ notification.shift_month|slice:":4" }}年{{ notification.shift_month|slice:"5:"|add:0 }}月の{{ notification.get_kind_display }}</a>
+            {% elif notification.links_to_report %}
+              <a href="{% url 'reports:detail' notification.target_id %}">{{ notification.report_work_date|date:"n月j日" }}の日報に「ありがとう」が届きました</a>
+            {% else %}
+              <a href="{% url 'announcements:detail' notification.target_id %}">{{ notification.target_title }}</a>
+            {% endif %}
+            {% if not notification.read_at %}
+              <form method="post" action="{% url 'announcements:mark_notification_read' notification.id %}">
+                {% csrf_token %}<button class="button-quiet button-small" type="submit">既読にする</button>
+              </form>
+            {% endif %}
+          </div>
+          <span class="notice-list-meta"><time datetime="{{ notification.created_at|date:'c' }}">{{ notification.created_at|date:"Y/m/d（D） H:i" }}</time></span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    {% url 'home' as home_url %}{% include "accounts/empty_state.html" with title="新しい通知はありません" text="依頼・お知らせ・メッセージが届くと、ここと右上のベルに表示されます。" url=home_url label="ホームに戻る" quiet=True %}
+  {% endif %}
+{% endblock %}

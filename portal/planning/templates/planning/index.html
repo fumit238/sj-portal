@@ -1,0 +1,33 @@
+{% extends "tasks/base.html" %}
+{% block title %}企画一覧{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <h1>企画一覧</h1>
+    <div class="page-actions">
+      <a class="button" href="{% url 'planning:create' %}">企画を登録</a>
+    </div>
+  </header>
+  {% if projects %}
+    <div class="work-table-wrap" role="region" aria-label="企画一覧" tabindex="0">
+      <table class="work-table record-set" role="table" aria-label="企画一覧">
+        <thead role="rowgroup"><tr role="row">
+          <th scope="col" role="columnheader">企画名</th><th scope="col" role="columnheader">責任者</th><th scope="col" role="columnheader">段階</th>
+          <th scope="col" role="columnheader">実施予定日</th><th scope="col" role="columnheader">関連業務</th>
+        </tr></thead>
+        <tbody role="rowgroup">
+          {% for project in projects %}
+            <tr role="row">
+              <td role="cell"><span class="mobile-label" aria-hidden="true">企画名</span><div class="record-value"><a href="{% url 'planning:detail' project.id %}">{{ project.name }}</a></div></td>
+              <td role="cell"><span class="mobile-label" aria-hidden="true">責任者</span><div class="record-value">{{ project.owner.display_name }}</div></td>
+              <td role="cell"><span class="mobile-label" aria-hidden="true">段階</span><div class="record-value">{{ project.get_stage_display }}</div></td>
+              <td role="cell"><span class="mobile-label" aria-hidden="true">実施予定日</span><div class="record-value">{{ project.target_on|date:"Y/m/d"|default:"―" }}</div></td>
+              <td role="cell"><span class="mobile-label" aria-hidden="true">関連業務</span><div class="record-value">{{ project.task_count }} 件</div></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>企画はまだ登録されていません。</p>
+  {% endif %}
+{% endblock %}

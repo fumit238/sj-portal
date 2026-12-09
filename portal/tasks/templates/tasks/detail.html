@@ -1,0 +1,38 @@
+{% extends "tasks/base.html" %}
+{% block title %}{{ task.title }}{% endblock %}
+{% block content %}
+  <nav class="work-nav" aria-label="業務の操作">
+    <a href="{% url 'tasks:board' %}">仕事分担表</a>
+    {% if can_edit %}<a href="{% url 'tasks:edit' task.id %}">業務を更新</a>{% endif %}
+  </nav>
+  <h1>{{ task.title }}</h1>
+  {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+  <dl>
+    {% if task.project_id %}
+      <dt>関連する企画</dt><dd><a href="{% url 'planning:detail' task.project_id %}">{{ task.project.name }}</a></dd>
+    {% endif %}
+    <dt>業務内容</dt><dd>{{ task.description|default:"―"|linebreaksbr }}</dd>
+    <dt>主担当・共同担当</dt><dd>{% for item in task.listed_assignments %}
+      <div>{{ item.get_role_display }}・{{ item.user.display_name }}</div>
+    {% empty %}―{% endfor %}</dd>
+    <dt>進捗</dt><dd>{{ task.get_status_display }}</dd>
+    <dt>期限</dt><dd>{{ task.due_date|date:"Y/m/d"|default:"―" }}{% if due_late %}・期限超過{% endif %}</dd>
+    <dt>所要時間の目安</dt><dd>{% if task.estimated_minutes %}{{ task.estimated_minutes }} 分{% else %}―{% endif %}</dd>
+    <dt>次にやること</dt><dd>{{ task.next_action|default:"―"|linebreaksbr }}</dd>
+    <dt>手伝ってほしいこと</dt><dd>{{ task.help_text|default:"―"|linebreaksbr }}</dd>
+  </dl>
+  <h2>進捗履歴</h2>
+  <ul>
+    {% for update in updates %}
+      <li>{{ update.created_at|date:"Y/m/d H:i" }}・{{ update.actor.display_name }}
+        {% if update.previous_status %}
+          {{ update.get_previous_status_display }} → {{ update.get_new_status_display }}
+        {% else %}登録・{{ update.get_new_status_display }}{% endif %}
+        {% if update.report_id %}
+          <a href="{% url 'reports:detail' update.report_id %}">日報を見る</a>
+        {% endif %}
+        {% if update.next_action %}<div>{{ update.next_action|linebreaksbr }}</div>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% endblock %}

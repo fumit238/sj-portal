@@ -1,0 +1,15 @@
+{% if not cell.day %}
+  <td class="empty"></td>
+{% elif form %}
+  <td{% if cell.day == today and not mobile %} class="is-today"{% endif %}>
+    <label>
+      <input type="checkbox" name="slots" value="{{ cell.key }}"
+        aria-label="{{ cell.day|date:'n月j日' }}（{{ cell.weekday }}）{{ cell.period.label }}を希望"
+        {% if cell.checked %}checked{% endif %}>
+    </label>
+  </td>
+{% elif cell.names %}
+  <td{% if cell.day == today and not mobile %} class="is-today"{% endif %}><ul>{% for name in cell.names %}<li>{{ name }}</li>{% endfor %}</ul></td>
+{% else %}
+  <td{% if cell.day == today and not mobile %} class="is-today"{% endif %}><span class="visually-hidden">希望者なし</span></td>
+{% endif %}

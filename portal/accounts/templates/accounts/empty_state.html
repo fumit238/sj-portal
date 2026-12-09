@@ -1,0 +1,8 @@
+{# 一覧が空のときの案内。title・text は必須、url と label があればボタンを出す #}
+<div class="empty-state">
+  <div>
+    <p class="empty-title">{{ title }}</p>
+    {% if text %}<p class="empty-text">{{ text }}</p>{% endif %}
+    {% if url and label %}<p class="empty-action"><a class="button{% if quiet %} button-quiet{% endif %}" href="{{ url }}">{{ label }}</a></p>{% endif %}
+  </div>
+</div>

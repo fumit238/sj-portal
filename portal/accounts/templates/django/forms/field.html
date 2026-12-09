@@ -1,0 +1,12 @@
+{% comment %}
+  Django 標準の field.html を上書き。日本語の業務画面に合わせ、項目名の後ろの「:」を付けない。
+  （label_tag は「:」を付けた文字列を作るため、ラベルをここで直接組み立てる）
+{% endcomment %}{% if field.use_fieldset %}
+  <fieldset{% if field.aria_describedby %} aria-describedby="{{ field.aria_describedby }}"{% endif %}>
+  {% if field.label %}<legend>{{ field.label }}</legend>{% endif %}
+{% else %}
+  {% if field.label %}<label{% if field.id_for_label %} for="{{ field.id_for_label }}"{% endif %}>{{ field.label }}</label>{% endif %}
+{% endif %}
+{% if field.help_text %}<div class="helptext"{% if field.auto_id %} id="{{ field.auto_id }}_helptext"{% endif %}>{{ field.help_text|safe }}</div>{% endif %}
+{{ field.errors }}
+{{ field }}{% if field.use_fieldset %}</fieldset>{% endif %}

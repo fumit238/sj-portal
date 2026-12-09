@@ -1,0 +1,321 @@
+{% extends "accounts/base.html" %}
+{% block title %}ホーム{% endblock %}
+{% block page_class %}home-page{% endblock %}
+{% block content %}
+  {# 視線の流れ：①見出しと主な操作 → ②要対応 → ③左列「今やること」 → ④右列「今日の状況・参考」 #}
+  <header class="home-heading">
+    <div>
+      <h1>ホーム</h1>
+      <p class="home-date"><time datetime="{{ portal_today|date:'Y-m-d' }}">{{ portal_today|date:"Y年n月j日" }}（{{ portal_weekday }}）</time>{% if working_today %}　<span class="state-label state-ok">今日はシフトの日です</span>{% endif %}</p>
+      {% if thanks_this_month %}<p class="home-greeting">今月、日報に「ありがとう」が {{ thanks_this_month }} 件届いています。</p>{% endif %}
+    </div>
+    <div class="page-actions">
+      {% if can_write_report %}<a class="button" href="{% url 'reports:create' %}">日報を書く</a>{% endif %}
+      {% if show_account_management %}<a class="button" href="{% url 'work_requests:create' %}">業務依頼を作成</a>{% endif %}
+    </div>
+  </header>
+  {% for message in messages %}<p role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}">{{ message }}</p>{% endfor %}
+
+  {% if portal_update_release %}
+    <section class="update-banner" aria-label="ポータルの新しい版">
+      <p><strong>ポータルの新しい版（{{ portal_update_release.version }}）があります。</strong>今の版は {{ site.app_version }} です。</p>
+      <a class="button button-small" href="{% url 'accounts:portal_update' %}">内容を見て更新する</a>
+    </section>
+  {% endif %}
+  {% if new_announcements %}
+    <section class="news-banner" aria-labelledby="news-banner-title">
+      <div class="news-banner-head">
+        <h2 id="news-banner-title">新しいお知らせ<span>（未読 {{ unread_announcements }} 件）</span></h2>
+        {% if unread_announcements > new_announcements|length %}<a href="{% url 'announcements:index' %}">すべて見る</a>{% endif %}
+      </div>
+      <ul class="news-list">
+        {% for receipt in new_announcements %}
+          <li>
+            <a class="news-title" href="{% url 'announcements:detail' receipt.announcement_id %}">{% if receipt.announcement.target_recipient_id %}<span class="state-label">あなた宛て</span>{% endif %}{{ receipt.announcement.title }}</a>
+            <span class="news-meta"><time datetime="{{ receipt.delivered_at|date:'c' }}">{{ receipt.delivered_at|date:"n月j日（D） H:i" }}</time>・{{ receipt.announcement.author.display_name }}</span>
+            <span class="news-preview">{{ receipt.announcement.body|truncatechars:70 }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  {% if show_work_board %}
+    <ul class="home-summary" aria-label="未読と要対応">
+      {% if not show_unread_announcements %}
+        {% include "accounts/home_tile.html" with label="未読のお知らせ" name="お知らせ" unread=True count=unread_announcements|default:0 url_name="announcements:index" alert=unread_announcements %}
+      {% endif %}
+      {% if show_announcement_notifications and not show_unread_announcements or unread_notifications %}
+        {% include "accounts/home_tile.html" with label="未読の通知" name="通知一覧" unread=True count=unread_notifications|default:0 url_name="announcements:notifications" alert=unread_notifications %}
+      {% endif %}
+      {% if show_reply_requests %}
+        {% include "accounts/home_tile.html" with label="返答が必要な依頼" name="返答が必要な依頼" count=reply_request_count anchor="#reply-requests" alert=reply_request_count %}
+      {% endif %}
+      {% if missing_reports %}
+        {% include "accounts/home_tile.html" with label="未提出の日報" name="未提出の日報" count=missing_reports|length anchor="#missing-reports" alert=True %}
+      {% endif %}
+      {% if show_team_missing_reports %}
+        {% include "accounts/home_tile.html" with label="日報が未提出のSJ" name="日報が未提出のSJ" count=team_missing_reports|length anchor="#team-missing-reports" alert=team_missing_reports %}
+      {% endif %}
+      {% if show_unread_announcements %}
+        {% include "accounts/home_tile.html" with label="読まれていないお知らせ" name="読まれていないお知らせ" count=unread_announcement_total anchor="#unread-announcements" %}
+      {% endif %}
+      {% if show_request_status %}
+        {% include "accounts/home_tile.html" with label="SJの返答待ち" name="SJの返答待ち" count=awaiting_request_count url_name="work_requests:index" %}
+        {% include "accounts/home_tile.html" with label="未送信の下書き" name="未送信の下書き" count=draft_request_count url_name="work_requests:index" alert=draft_request_count %}
+      {% endif %}
+    </ul>
+  {% endif %}
+
+  {% if can_write_report or show_account_management %}
+    <nav class="shortcut-bar" aria-labelledby="shortcut-title">
+      <h2 id="shortcut-title" class="shortcut-title">よく使う操作</h2>
+      {% if can_write_report %}
+        <a href="{% url 'reports:create' %}">日報を書く</a>
+        <a href="{% url 'shifts:mine' %}">勤務希望</a>
+        <a href="{% url 'tasks:board' %}">仕事分担表</a>
+        <a href="{% url 'tasks:availability' %}">依頼受付状況</a>
+        <a href="{% url 'messaging:start' %}">職員に連絡</a>
+      {% else %}
+        <a href="{% url 'tasks:workload' %}">担当状況</a>
+        <a href="{% url 'announcements:create' %}">お知らせを作成</a>
+        <a href="{% url 'messaging:start' %}">個別メッセージ</a>
+        <a href="{% url 'shifts:month' %}">月間シフト</a>
+        <a href="{% url 'accounts:member_list' %}">アカウント管理</a>
+        <a href="{% url 'portal_address' %}">アドレスの掲示</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+  <div class="home-grid">
+    <div class="home-main">
+      {% if missing_reports %}
+        <section class="home-panel home-panel-alert" id="missing-reports" aria-labelledby="missing-reports-title">
+          <div class="home-panel-head"><h2 id="missing-reports-title">未提出の日報</h2><a href="{% url 'reports:list' %}">日報の一覧</a></div>
+          <div class="home-panel-body">
+            <p class="home-muted">シフトに入った日で日報がない日（直近2週間）。休んだ日は「出勤しなかった」を押してください。</p>
+            <ul class="home-list">
+              {% for day in missing_reports %}
+                <li class="missing-report-row"><strong>{{ day|date:"n月j日（D）" }}</strong>
+                  <span class="missing-report-actions">
+                    <a href="{% url 'reports:create' %}?date={{ day|date:'Y-m-d' }}">この日の日報を書く</a>
+                    <form method="post" action="{% url 'reports:absence' %}" class="inline-form">
+                      {% csrf_token %}
+                      <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+                      <button class="button-quiet button-small" type="submit" aria-label="{{ day|date:'n月j日' }}は出勤しなかった">出勤しなかった</button>
+                    </form>
+                  </span>
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+        </section>
+      {% endif %}
+
+      {% if show_reply_requests %}
+        <section class="home-panel" id="reply-requests" aria-labelledby="reply-requests-title">
+          <div class="home-panel-head"><h2 id="reply-requests-title">返答が必要な業務依頼</h2><a href="{% url 'work_requests:index' %}">業務依頼の一覧</a></div>
+          <div class="home-panel-body">
+            {% if reply_requests %}
+              <ul class="home-list">
+                {% for item in reply_requests %}
+                  <li>
+                    <a href="{% url 'work_requests:detail' item.id %}">{{ item.share_title }}</a>
+                    {% if item.reply_due_at and item.reply_due_at <= reply_soon %}<span class="state-label state-urgent">期限まで24時間以内</span>{% endif %}
+                    {% if item.status == "discussing" %}<span class="state-label">相談中</span>{% endif %}
+                    <span class="home-meta">依頼元：{{ item.requester.display_name }}　返答期限：{{ item.reply_due_at|date:"n月j日（D） H:i"|default:"設定なし" }}</span>
+                  </li>
+                {% endfor %}
+              </ul>
+              {% if reply_request_count > reply_requests|length %}<p class="home-muted">全 {{ reply_request_count }} 件のうち、期限の近い {{ reply_requests|length }} 件を表示しています。</p>{% endif %}
+            {% else %}
+              <p class="home-muted">返答が必要な依頼はありません。</p>
+            {% endif %}
+          </div>
+        </section>
+      {% endif %}
+
+      {% if show_my_tasks %}
+        <section class="home-panel" aria-labelledby="my-tasks-title">
+          <div class="home-panel-head"><h2 id="my-tasks-title">自分の担当業務</h2><a href="{% url 'tasks:board' %}?view=mine">すべて見る（{{ my_task_count }} 件）</a></div>
+          <div class="home-panel-body">
+            {% if my_tasks %}
+              <ul class="home-list">
+                {% for task in my_tasks %}
+                  <li>
+                    <a href="{% url 'tasks:detail' task.id %}">{{ task.title }}</a>
+                    <span class="state-label state-muted">{{ task.get_status_display }}</span>
+                    {% if task.due_date and task.due_date < today %}<span class="state-label state-overdue">期限超過</span>{% endif %}
+                    <span class="home-meta">期限：{{ task.due_date|date:"n月j日（D）"|default:"なし" }}{% if task.next_action %}　次にやること：{{ task.next_action|truncatechars:40 }}{% endif %}</span>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="home-muted">担当している未完了の業務はありません。</p>
+            {% endif %}
+          </div>
+        </section>
+      {% endif %}
+
+      {% if show_suggested_members %}
+        <section class="home-panel" aria-labelledby="suggested-title">
+          <div class="home-panel-head"><h2 id="suggested-title">依頼できそうなSJ</h2><a href="{% url 'tasks:workload' %}">担当状況をすべて見る</a></div>
+          <div class="home-panel-body">
+            {% if suggested_members %}
+              <table class="work-table record-set" aria-label="依頼できそうなSJ（依頼しやすい順）">
+                <thead><tr><th scope="col">氏名</th><th scope="col">依頼受付</th><th scope="col" class="num">主担当</th><th scope="col">次のシフト</th><th scope="col">操作</th></tr></thead>
+                <tbody>
+                  {% for row in suggested_members %}
+                    <tr>
+                      <td><span class="mobile-label" aria-hidden="true">氏名</span><div class="record-value"><strong>{{ row.member.display_name }}</strong></div></td>
+                      <td><span class="mobile-label" aria-hidden="true">依頼受付</span><div class="record-value"><span class="state-label {{ row.status_class }}">{{ row.status_label }}</span></div></td>
+                      <td class="num"><span class="mobile-label" aria-hidden="true">主担当</span><div class="record-value">{{ row.member.primary_count }}件</div></td>
+                      <td><span class="mobile-label" aria-hidden="true">次のシフト</span><div class="record-value">{% if row.next_slot %}{{ row.next_slot.shift_date|date:"n/j（D）" }} {{ row.next_slot.period.label }}{% else %}―{% endif %}</div></td>
+                      <td><span class="mobile-label" aria-hidden="true">操作</span><div class="record-value">
+                        <a class="button button-small" href="{% url 'work_requests:create' %}?recipient={{ row.member.pk }}" aria-label="{{ row.member.display_name }}さんに業務を依頼する">依頼する</a>
+                      </div></td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+              <p class="table-note">依頼可、要相談、未申告の順（同じ場合は主担当の少ない順）。受付停止中のSJは表示していません。</p>
+            {% else %}
+              <p class="home-muted">依頼を受け付けているSJがいません。<a href="{% url 'tasks:workload' %}">担当状況</a>で全員の状況を確認できます。</p>
+            {% endif %}
+          </div>
+        </section>
+      {% endif %}
+
+      {% if show_unread_announcements %}
+        <section class="home-panel" id="unread-announcements" aria-labelledby="unread-announcements-title">
+          <div class="home-panel-head"><h2 id="unread-announcements-title">読まれていないお知らせ</h2><a href="{% url 'announcements:index' %}">お知らせの一覧</a></div>
+          <div class="home-panel-body">
+            {% if unread_announcement_rows %}
+              <ul class="home-list">
+                {% for row in unread_announcement_rows %}
+                  <li>
+                    <a href="{% url 'announcements:detail' row.announcement.id %}">{{ row.announcement.title }}</a>
+                    <span class="state-label state-draft">未読 {{ row.announcement.unread_count }} 人／{{ row.announcement.total_count }} 人</span>
+                    <span class="home-meta">配信 {{ row.announcement.published_at|date:"n月j日（D）" }}　まだ読んでいない人：{{ row.unread_names|join:"、" }}</span>
+                  </li>
+                {% endfor %}
+              </ul>
+              {% if unread_announcement_total > unread_announcement_rows|length %}<p class="home-muted">全 {{ unread_announcement_total }} 件のうち、新しい {{ unread_announcement_rows|length }} 件を表示しています。</p>{% endif %}
+            {% else %}
+              <p class="home-muted">直近30日に配信したお知らせは、全員が読んでいます。</p>
+            {% endif %}
+          </div>
+        </section>
+      {% endif %}
+
+      {% if show_reports %}
+        <section class="home-panel" aria-labelledby="handover-title">
+          <div class="home-panel-head"><h2 id="handover-title">最近の引き継ぎ</h2><a href="{% url 'reports:list' %}">日報の一覧</a></div>
+          <div class="home-panel-body">
+            {% for item in recent_handovers %}
+              <article class="home-handover">
+                <div class="home-handover-head"><strong>{{ item.author.display_name }}</strong><time datetime="{{ item.work_date|date:'Y-m-d' }}">{{ item.work_date|date:"n月j日（D）" }}</time></div>
+                <p>{{ item.handover|linebreaksbr }}</p>
+                <a href="{% url 'reports:detail' item.id %}">この日報を見る</a>
+              </article>
+            {% empty %}
+              <p class="home-muted">引き継ぎはまだありません。</p>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+    </div>
+
+    <div class="home-side">
+      {% if footprint %}
+        <section class="home-panel footprint" aria-labelledby="footprint-title">
+          <div class="home-panel-head"><h2 id="footprint-title">{{ footprint.month }}月のあしあと</h2><a href="{% url 'reports:list' %}?author={{ user.pk }}">自分の日報</a></div>
+          <div class="home-panel-body">
+            <dl class="footprint-stats">
+              <div><dt>日報</dt><dd><strong>{{ footprint.days }}</strong>日分</dd></div>
+              <div class="footprint-thanks"><dt>ありがとう</dt><dd><strong>{{ footprint.thanks }}</strong>件</dd></div>
+              <div class="footprint-next"><dt>次のシフト</dt><dd>{{ footprint.next_shift|default:"未定" }}</dd></div>
+            </dl>
+          </div>
+        </section>
+      {% endif %}
+      {% if show_today_shift %}
+        <section class="home-panel" aria-labelledby="today-shift-title">
+          <div class="home-panel-head"><h2 id="today-shift-title">今日のシフト</h2><a href="{% url 'shifts:month' %}">月間シフト</a></div>
+          <div class="home-panel-body">
+            {% if today_shift %}
+              <dl class="today-shift">
+                {% for period in today_shift %}
+                  <dt>{{ period.label }}</dt><dd>{{ period.names|join:"、" }}</dd>
+                {% endfor %}
+              </dl>
+            {% else %}
+              <p class="home-muted">今日シフトに入っている人はいません。</p>
+            {% endif %}
+          </div>
+        </section>
+      {% endif %}
+      {% if shift_statuses %}
+        <section class="home-panel" aria-labelledby="shift-title">
+          <div class="home-panel-head"><h2 id="shift-title">勤務希望の入力</h2></div>
+          <div class="home-panel-body">
+            {% if show_shift_deadline %}
+              <p class="shift-deadline">{{ shift_deadline_month }}分の締切：<strong>{{ shift_deadline|date:"n月j日（D）" }}</strong>
+                {% if shift_deadline_state == "overdue" %}<span class="state-label state-overdue">締切を過ぎています</span>
+                {% elif shift_deadline_state == "soon" %}<span class="state-label state-urgent">締切が近づいています</span>{% endif %}</p>
+            {% endif %}
+            <ul class="home-list">
+              {% for shift in shift_statuses %}
+                <li>
+                  <strong>{{ shift.label }}・{{ shift.status }}</strong>
+                  {% if shift.status == "未入力" %}<span class="state-label state-draft">要入力</span>{% endif %}
+                  <span class="home-meta"><a href="{% url 'shifts:mine' %}?month={{ shift.month }}">{% if shift.status == "未入力" %}勤務希望を入力する{% else %}確認・変更する{% endif %}</a></span>
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+        </section>
+      {% endif %}
+      {% if show_team_missing_reports %}
+        <section class="home-panel" id="team-missing-reports" aria-labelledby="team-missing-title">
+          <div class="home-panel-head"><h2 id="team-missing-title">日報が未提出のSJ</h2><a href="{% url 'reports:list' %}">日報の一覧</a></div>
+          <div class="home-panel-body">
+            {% if team_missing_reports %}
+              <ul class="home-list">
+                {% for name, days in team_missing_reports %}
+                  <li><strong>{{ name }}</strong> <span class="state-label state-urgent">{{ days|length }} 日分</span>
+                    <span class="home-meta">{% for day in days %}{{ day|date:"n/j（D）" }}{% if not forloop.last %}、{% endif %}{% endfor %}</span></li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="home-muted">直近{{ report_lookback_days }}日間、シフトに入った日の日報はすべて提出されています。</p>
+            {% endif %}
+            {% if team_absences %}
+              <h3 class="home-subhead">出勤しなかったと申告された日</h3>
+              <ul class="home-list">
+                {% for name, days in team_absences %}
+                  <li><strong>{{ name }}</strong>
+                    <span class="home-meta">{% for day in days %}{{ day|date:"n/j（D）" }}{% if not forloop.last %}、{% endif %}{% endfor %}</span></li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+        </section>
+      {% endif %}
+      {% if show_shift_deadline_staff %}
+        <section class="home-panel" aria-labelledby="shift-missing-title">
+          <div class="home-panel-head"><h2 id="shift-missing-title">{{ shift_deadline_month }}の勤務希望</h2><a href="{% url 'shifts:month' %}?month={{ shift_deadline_value }}">月間シフト</a></div>
+          <div class="home-panel-body">
+            <p class="shift-deadline">締切：<strong>{{ shift_deadline|date:"n月j日（D）" }}</strong>{% if shift_deadline_passed %} <span class="state-label state-muted">締切済み</span>{% endif %}</p>
+            {% if shift_missing_members %}
+              <p>未入力：<span class="state-label {% if shift_deadline_passed %}state-overdue{% else %}state-draft{% endif %}">{{ shift_missing_members|length }} 人</span></p>
+              <p class="home-meta">{{ shift_missing_members|join:"、" }}</p>
+            {% else %}
+              <p class="home-muted">全員が入力済みです（「勤務希望なし」を含む）。</p>
+            {% endif %}
+          </div>
+        </section>
+      {% endif %}
+    </div>
+  </div>
+  {% include "accounts/install_app.html" %}
+{% endblock %}

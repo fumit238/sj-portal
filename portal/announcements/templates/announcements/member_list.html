@@ -1,0 +1,34 @@
+{% extends "tasks/base.html" %}
+{% block title %}お知らせ{% endblock %}
+{% block content %}
+  <h1>お知らせ</h1>
+  <p class="page-lead">職員からの掲示です（返信はできません）。</p>
+  <form method="get" class="search-form search-inline" role="search" aria-label="お知らせを探す">
+    <label for="announcement-q">言葉で探す</label>
+    <div class="search-inline-row">
+      <input type="search" id="announcement-q" name="q" value="{{ query }}" placeholder="例：説明会　閉室">
+      <button type="submit">探す</button>
+      {% if searching %}<a class="button button-quiet" href="{% url 'announcements:index' %}">条件をクリア</a>{% endif %}
+    </div>
+    <span class="helptext">件名と本文から探します。空白で区切ると、すべての言葉を含むものを探します。</span>
+  </form>
+  {% if searching %}<p role="status" class="search-count">条件に合うお知らせ：{{ receipts|length }} 件</p>{% endif %}
+  {% if receipts %}
+    <ul class="notice-list">
+      {% for receipt in receipts %}
+        <li{% if not receipt.read_at %} class="is-unread"{% endif %}>
+          <div class="notice-list-tags">
+            {% if not receipt.read_at %}<span class="state-label state-urgent">未読</span>{% endif %}
+            {% if receipt.announcement.target_recipient_id %}<span class="state-label">あなた宛て</span>{% else %}<span class="state-label state-muted">全員向け</span>{% endif %}
+          </div>
+          <a href="{% url 'announcements:detail' receipt.announcement_id %}">{{ receipt.announcement.title }}</a>
+          <span class="notice-list-meta"><time datetime="{{ receipt.delivered_at|date:'c' }}">{{ receipt.delivered_at|date:"Y/m/d（D） H:i" }}</time>・{{ receipt.announcement.author.display_name }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    {% url 'announcements:index' as list_url %}
+    {% if searching %}{% include "accounts/empty_state.html" with title="条件に合うお知らせはありません" text="言葉を減らすか、別の言葉で探してみてください。" url=list_url label="条件をクリア" quiet=True %}
+    {% else %}{% include "accounts/empty_state.html" with title="お知らせはまだありません" text="職員から掲示があると、ここに届きます。届いたときは右上のベルにも数字が出ます。" %}{% endif %}
+  {% endif %}
+{% endblock %}

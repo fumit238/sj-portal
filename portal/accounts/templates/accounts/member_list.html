@@ -1,0 +1,38 @@
+{% extends "accounts/base.html" %}
+{% block title %}アカウント管理{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <h1>アカウント管理</h1>
+    <div class="page-actions">
+      <a class="button" href="{% url 'accounts:member_create' %}">SJアカウントを追加</a>
+      <a class="button button-quiet" href="{% url 'accounts:staff_create' %}">職員アカウントを追加</a>
+    </div>
+  </header>
+  {% for message in messages %}<p role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}">{{ message }}</p>{% endfor %}
+  <p class="page-lead">停止したアカウントはログインできなくなります（日報などの記録は残り、「再開」で戻せます）。</p>
+
+  <section aria-labelledby="sj-accounts-title">
+    <h2 id="sj-accounts-title">SJアカウント</h2>
+    <p class="table-note">ログインIDでログイン。アカウント管理は使えません。</p>
+    {% include "accounts/account_table.html" with accounts=members kind="member" id_label="ログインID" empty="SJアカウントはまだ登録されていません。" %}
+  </section>
+
+  <section class="section-divider" aria-labelledby="staff-accounts-title">
+    <h2 id="staff-accounts-title">職員アカウント</h2>
+    <p class="table-note">メールアドレスでログイン。自分のアカウントは停止・再発行できません（パスワードは右上の「パスワード変更」から）。</p>
+    {% include "accounts/account_table.html" with accounts=staff_accounts kind="staff" id_label="メールアドレス" empty="職員アカウントはまだありません。" %}
+  </section>
+
+  <section class="section-divider">
+    <h2>最近の操作（20件）</h2>
+    <ul class="portal-activity">
+      {% for event, label in recent_events %}
+        <li><time datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:'Y/m/d H:i' }}</time>
+          {{ label }}{% if event.subject_user %}　{{ event.subject_user.display_name }}{% endif %}
+          {% if event.actor %}（操作：{{ event.actor.display_name }}）{% endif %}</li>
+      {% empty %}
+        <li>操作履歴はまだありません。</li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endblock %}

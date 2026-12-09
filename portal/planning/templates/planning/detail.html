@@ -1,0 +1,31 @@
+{% extends "tasks/base.html" %}
+{% block title %}{{ project.name }}{% endblock %}
+{% block content %}
+  <nav class="work-nav" aria-label="企画の操作">
+    <a href="{% url 'planning:index' %}">企画一覧</a>
+    {% if can_edit %}<a href="{% url 'planning:edit' project.id %}">企画を更新</a>{% endif %}
+  </nav>
+  <h1>{{ project.name }}</h1>
+  {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+  <dl>
+    <dt>責任者</dt><dd>{{ project.owner.display_name }}</dd>
+    <dt>段階</dt><dd>{{ project.get_stage_display }}</dd>
+    <dt>実施予定日</dt><dd>{{ project.target_on|date:"Y/m/d"|default:"―" }}</dd>
+    <dt>目的・概要</dt><dd>{{ project.summary|default:"―"|linebreaksbr }}</dd>
+  </dl>
+  <h2>関連業務</h2>
+  {% if can_create_task %}
+    <p><a href="{% url 'tasks:create' %}?project={{ project.id }}">この企画の業務を登録</a></p>
+  {% endif %}
+  {% if tasks %}
+    <ul>
+      {% for task in tasks %}
+        <li><a href="{% url 'tasks:detail' task.id %}">{{ task.title }}</a>
+          ・{{ task.get_status_display }}{% if task.due_date %}・期限 {{ task.due_date|date:"Y/m/d" }}{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>関連業務はまだありません。</p>
+  {% endif %}
+{% endblock %}

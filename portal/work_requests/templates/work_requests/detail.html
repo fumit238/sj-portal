@@ -1,0 +1,81 @@
+{% extends "tasks/base.html" %}
+{% block title %}{{ work_request.share_title }}{% endblock %}
+{% block content %}
+  <nav class="page-links" aria-label="関連する画面">
+    <a href="{% url 'work_requests:index' %}">業務依頼の一覧</a>
+    <a href="{% url 'announcements:notifications' %}">通知</a>
+  </nav>
+  <header class="page-heading">
+    <h1>{{ work_request.share_title }}</h1>
+    <p><span class="state-label{% if draft %} state-draft{% elif awaiting %} state-urgent{% endif %}">{{ work_request.displayed_status }}</span></p>
+  </header>
+  {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+  {% if conflict %}<p role="alert">{{ conflict }}</p>{% endif %}
+  {% if not can_operate %}
+    <p class="notice">{{ work_request.requester.display_name }}さんが出した依頼です。閲覧のみできます。依頼の変更や取り消しは、{{ work_request.requester.display_name }}さんが行います。</p>
+  {% elif staff and draft %}
+    <p class="notice"><strong>この依頼はまだ送られていません。</strong>内容を確認して「このSJに依頼を送る」を押すと、宛先のSJに通知が届きます。</p>
+  {% elif not staff and awaiting %}
+    <p class="notice"><strong>返答が必要です。</strong>返答期限 {{ work_request.reply_due_at|date:"n月j日（D） H:i"|default:"の設定なし" }}{% if work_request.reply_due_at %}までに{% endif %}、「引き受ける」「相談する」「辞退する」のいずれかを選んでください。</p>
+  {% endif %}
+  <dl>
+    <dt>依頼元</dt><dd>{{ work_request.requester.display_name }}</dd>
+    <dt>宛先</dt><dd>{{ work_request.recipient.display_name }}{% if staff and work_request.recipient.login_id %}（{{ work_request.recipient.login_id }}）{% endif %}</dd>
+    <dt>状態</dt><dd>{{ work_request.displayed_status }}</dd>
+    <dt>依頼内容</dt><dd>{{ work_request.private_detail|linebreaksbr }}</dd>
+    <dt>返答期限</dt><dd>{{ work_request.reply_due_at|date:"Y/m/d（D） H:i"|default:"―" }}</dd>
+    <dt>依頼時の作業期限</dt><dd>{{ work_request.work_due_date|date:"Y/m/d（D）"|default:"設定なし" }}</dd>
+    <dt>作業時間の目安</dt><dd>{% if work_request.estimated_minutes is not None %}{{ work_request.estimated_minutes }} 分{% else %}設定なし{% endif %}</dd>
+  </dl>
+  {% if work_request.accepted_task %}
+    <h2>担当業務</h2>
+    <p><a href="{% url 'tasks:detail' work_request.accepted_task_id %}">{{ work_request.accepted_task.title }}</a>
+      ・{{ work_request.accepted_task.get_status_display }}{% if task_late %}・<span class="state-label state-overdue">期限超過</span>{% endif %}</p>
+    <p>現在の作業期限 {{ work_request.accepted_task.due_date|date:"Y/m/d"|default:"―" }}</p>
+  {% endif %}
+
+  {% if can_operate and staff and draft or can_operate and staff and awaiting %}
+    <p><a href="{% url 'work_requests:edit' work_request.id %}">依頼条件を編集</a></p>
+  {% endif %}
+  {% if can_operate and draft or can_operate and awaiting %}
+    <form class="section-divider" method="post" action="{% url 'work_requests:act' work_request.id %}">
+      {% csrf_token %}
+      <input type="hidden" name="version" value="{{ work_request.version }}">
+      {% if awaiting %}
+        <div><label for="reply-note">返信メッセージ</label>
+          <span class="helptext" id="reply-note-hint">「相談する」「コメントする」には入力が必要です。辞退の理由は任意です。</span>
+          <textarea id="reply-note" name="note" rows="3" maxlength="2000" aria-describedby="reply-note-hint"></textarea></div>
+      {% endif %}
+      <div class="action-row">
+      {% if staff %}
+        {% if draft %}<button type="submit" name="action" value="send">このSJに依頼を送る</button>{% endif %}
+        {% if awaiting %}<button type="submit" name="action" value="comment">コメントする</button>{% endif %}
+      {% else %}
+        <button type="submit" name="action" value="accept">引き受ける</button>
+        {% if work_request.status == "discussing" %}
+          <button class="button-quiet" type="submit" name="action" value="comment">コメントする</button>
+        {% else %}
+          <button class="button-quiet" type="submit" name="action" value="discuss">相談する</button>
+        {% endif %}
+        <button class="button-danger-outline" type="submit" name="action" value="decline">辞退する</button>
+      {% endif %}
+      </div>
+      {% if staff %}
+        <details class="section-divider">
+          <summary>依頼の取り消し</summary>
+          <p>{% if awaiting %}取り消すと、{{ work_request.recipient.display_name }}さんはこの依頼に返答できなくなり、通知が届きます。{% else %}未送信の下書きを取り消します。SJへの通知はありません。{% endif %}</p>
+          <button class="button-danger" type="submit" name="action" value="cancel">依頼を取り消す</button>
+        </details>
+      {% endif %}
+    </form>
+  {% endif %}
+
+  <h2>履歴</h2>
+  <ul class="portal-activity">
+    {% for event in events %}
+      <li><time datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:"Y/m/d H:i" }}</time>{{ event.actor.display_name|default:"システム" }}・{{ event.get_action_display }}
+        {% if event.note %}<p>{{ event.note|linebreaksbr }}</p>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% endblock %}

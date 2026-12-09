@@ -1,0 +1,13 @@
+{% load static %}
+<div class="portal-install" data-app-install data-app-worker="{% url 'pwa_worker' %}">
+  <button class="button button-quiet" type="button" data-app-install-button hidden>アプリをインストール</button>
+  <details data-app-install-help>
+    <summary>アプリをインストール</summary>
+    <ul>
+      <li>WindowsのEdgeでは、右上のメニューから「その他のツール」「アプリ」「このサイトをアプリとしてインストール」を選びます。</li>
+      <li>Chromeでは、アドレスバーのインストールアイコン、またはブラウザーのメニューから追加します。</li>
+      <li>iPhoneのSafariでは、共有メニューから「ホーム画面に追加」を選びます。</li>
+    </ul>
+  </details>
+</div>
+<script defer src="{% static 'portal/install-app.js' %}"></script>

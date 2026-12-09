@@ -1,0 +1,15 @@
+{% extends "tasks/base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+  <nav class="work-nav" aria-label="戻る">
+    <a href="{% url 'tasks:board' %}">仕事分担表</a>
+    {% if task %}<a href="{% url 'tasks:detail' task.id %}">最新版を見る</a>{% endif %}
+  </nav>
+  <h1>{{ heading }}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {% include "accounts/form_summary.html" %}
+    {{ form.as_div }}
+    <button type="submit">保存する</button>
+  </form>
+{% endblock %}

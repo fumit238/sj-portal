@@ -1,0 +1,63 @@
+{% extends "reports/base.html" %}
+{% block title %}日報一覧{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <h1>日報一覧</h1>
+    <div class="page-actions">
+      {% if can_write %}<a class="button" href="{% url 'reports:create' %}">日報を書く</a>{% endif %}
+      <a class="button button-quiet" href="{% url 'reports:export' %}{% if export_query %}?{{ export_query }}{% endif %}" download>Excel で保存</a>
+    </div>
+  </header>
+  <p class="page-lead">出勤・退勤の時刻は参考です（勤怠はタイムカード）。「Excel で保存」は、いまの検索条件に合う日報をすべて、表の形の Excel ファイルにします。</p>
+  <form method="get" class="search-form" role="search" aria-label="日報を探す">
+    {% include "accounts/form_summary.html" with form=search %}
+    <div class="search-fields">
+      <div class="search-wide">
+        <label for="{{ search.q.id_for_label }}">{{ search.q.label }}</label>
+        {{ search.q }}
+        <span class="helptext">{{ search.q.help_text }}</span>
+      </div>
+      <div><label for="{{ search.author.id_for_label }}">{{ search.author.label }}</label>{{ search.author }}</div>
+      <div><label for="{{ search.date_from.id_for_label }}">{{ search.date_from.label }}</label>{{ search.date_from }}</div>
+      <div><label for="{{ search.date_to.id_for_label }}">{{ search.date_to.label }}</label>{{ search.date_to }}{{ search.date_to.errors }}</div>
+    </div>
+    <div class="action-row">
+      <button type="submit">この条件で探す</button>
+      {% if filtering %}<a class="button button-quiet" href="{% url 'reports:list' %}">条件をクリア</a>{% endif %}
+    </div>
+  </form>
+  {% if filtering %}<p role="status" class="search-count">条件に合う日報：{{ reports.paginator.count }} 件</p>{% endif %}
+  <div class="report-table-wrap" role="region" aria-label="チームの日報一覧" tabindex="0">
+    <table class="report-table record-set" role="table" aria-label="チームの日報一覧">
+      <colgroup><col class="report-date"><col class="report-author"><col class="report-hours"><col><col></colgroup>
+      <thead role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader">出勤日</th>
+          <th scope="col" role="columnheader">氏名</th>
+          <th scope="col" role="columnheader">出勤・退勤（参考）</th>
+          <th scope="col" role="columnheader">本日の業務内容</th>
+          <th scope="col" role="columnheader">引き継ぎ・お願いしたいこと</th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        {% for report in reports %}
+          <tr role="row">
+            <td role="cell"><span class="mobile-label" aria-hidden="true">出勤日</span><div class="record-value"><a href="{% url 'reports:detail' report.id %}">
+              <time datetime="{{ report.work_date|date:'Y-m-d' }}">{{ report.work_date|date:"Y/m/d（D）" }}</time>
+            </a>{% if report.thanks_count %}<span class="thanks-count">ありがとう {{ report.thanks_count }}</span>{% endif %}</div></td>
+            <td role="cell"><span class="mobile-label" aria-hidden="true">氏名</span><div class="record-value">{{ report.author.display_name }}</div></td>
+            <td role="cell"><span class="mobile-label" aria-hidden="true">出勤・退勤（参考）</span><div class="record-value"><time>{{ report.reference_started_at|time:"H:i" }}</time>〜<time>{{ report.reference_ended_at|time:"H:i" }}</time></div></td>
+            <td role="cell"><span class="mobile-label" aria-hidden="true">本日の業務内容</span><div class="record-value">{{ report.work_summary|linebreaksbr }}</div></td>
+            <td role="cell"><span class="mobile-label" aria-hidden="true">引き継ぎ・お願いしたいこと</span><div class="record-value">{{ report.handover|default:"―"|linebreaksbr }}</div></td>
+          </tr>
+        {% empty %}
+          <tr role="row"><td role="cell" colspan="5">{% url 'reports:list' as list_url %}{% url 'reports:create' as create_url %}
+            {% if filtering %}{% include "accounts/empty_state.html" with title="条件に合う日報はありません" text="言葉を減らすか、期間を広げてみてください。" url=list_url label="条件をクリア" quiet=True %}
+            {% elif can_write %}{% include "accounts/empty_state.html" with title="日報はまだありません" text="出勤した日の終わりに、その日の業務と引き継ぎを書きましょう。" url=create_url label="日報を書く" %}
+            {% else %}{% include "accounts/empty_state.html" with title="日報はまだありません" text="SJが日報を書くと、ここに新しい順に並びます。" %}{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "reports/pagination.html" with page=reports %}
+{% endblock %}

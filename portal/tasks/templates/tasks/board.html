@@ -1,0 +1,46 @@
+{% extends "tasks/base.html" %}
+{% block title %}仕事分担表{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <h1>仕事分担表</h1>
+    <div class="page-actions">
+      <a class="button button-quiet" href="{% url 'tasks:workload' %}">メンバー別の担当状況</a>
+      {% if can_create %}<a class="button" href="{% url 'tasks:create' %}">業務を登録</a>{% endif %}
+    </div>
+  </header>
+  <nav class="work-nav" aria-label="一覧の絞り込み">
+    <a href="?view=open"{% if scope == "open" %} aria-current="page"{% endif %}>未完了</a>
+    <a href="?view=all"{% if scope == "all" %} aria-current="page"{% endif %}>すべて</a>
+    <a href="?view=mine"{% if scope == "mine" %} aria-current="page"{% endif %}>自分の未完了業務</a>
+    <a href="?view=help"{% if scope == "help" %} aria-current="page"{% endif %}>手伝い募集中</a>
+  </nav>
+  <div class="work-table-wrap" role="region" aria-label="業務一覧" tabindex="0">
+    <table class="work-table record-set task-board-table" role="table" aria-label="仕事分担表">
+      <colgroup><col class="task-title-col"><col class="task-person-col"><col class="task-status-col"><col class="task-date-col"><col><col></colgroup>
+      <thead role="rowgroup"><tr role="row">
+        <th scope="col" role="columnheader">業務名</th><th scope="col" role="columnheader">主担当・共同担当</th><th scope="col" role="columnheader">進捗</th>
+        <th scope="col" role="columnheader">期限</th><th scope="col" role="columnheader">次にやること</th><th scope="col" role="columnheader">手伝ってほしいこと</th>
+      </tr></thead>
+      <tbody role="rowgroup">
+        {% for task in tasks %}
+          <tr role="row">
+            <td role="cell"><span class="mobile-label" aria-hidden="true">業務名</span><div class="record-value"><a href="{% url 'tasks:detail' task.id %}">{{ task.title }}</a>
+              {% if task.project_id %}
+                <div><a href="{% url 'planning:detail' task.project_id %}">{{ task.project.name }}</a></div>
+              {% endif %}
+            </div></td>
+            <td role="cell"><span class="mobile-label" aria-hidden="true">主担当・共同担当</span><div class="record-value">{% for assignment in task.listed_assignments %}
+              <div>{{ assignment.get_role_display }}・{{ assignment.user.display_name }}</div>
+            {% empty %}―{% endfor %}</div></td>
+            <td role="cell" class="nowrap"><span class="mobile-label" aria-hidden="true">進捗</span><div class="record-value"><span class="state-label{% if task.status == 'not_started' or task.status == 'canceled' %} state-muted{% elif task.status == 'waiting' %} state-draft{% elif task.status == 'done' %} state-ok{% endif %}">{{ task.get_status_display }}</span></div></td>
+            <td role="cell" class="nowrap"><span class="mobile-label" aria-hidden="true">期限</span><div class="record-value">{{ task.due_date|date:"Y/m/d"|default:"―" }}{% if task.pk in overdue %}<br><strong class="state-label state-overdue">期限超過</strong>{% endif %}</div></td>
+            <td role="cell"><span class="mobile-label" aria-hidden="true">次にやること</span><div class="record-value">{{ task.next_action|default:"―"|linebreaksbr }}</div></td>
+            <td role="cell"><span class="mobile-label" aria-hidden="true">手伝ってほしいこと</span><div class="record-value">{{ task.help_text|default:"―"|linebreaksbr }}</div></td>
+          </tr>
+        {% empty %}
+          <tr role="row"><td role="cell" colspan="6">{% include "accounts/empty_state.html" with title="該当する業務はありません" text="上の「すべて」に切り替えると、完了した業務も表示されます。" %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

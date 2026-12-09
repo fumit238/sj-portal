@@ -1,0 +1,52 @@
+{% extends "tasks/base.html" %}
+{% block title %}お知らせ{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <h1>お知らせ</h1>
+    <div class="page-actions">
+      <a class="button" href="{% url 'announcements:create' %}">全員へのお知らせを作成</a>
+      <a class="button button-quiet" href="{% url 'messaging:start' %}">特定のSJに個別メッセージを送る</a>
+    </div>
+  </header>
+  <p class="page-lead">SJ全員への掲示です（返信不可）。個別の連絡は<a href="{% url 'messaging:start' %}">個別メッセージ</a>から。</p>
+  <form method="get" class="search-form search-inline" role="search" aria-label="お知らせを探す">
+    <label for="announcement-q">言葉で探す</label>
+    <div class="search-inline-row">
+      <input type="search" id="announcement-q" name="q" value="{{ query }}" placeholder="例：説明会　閉室">
+      <button type="submit">探す</button>
+      {% if searching %}<a class="button button-quiet" href="{% url 'announcements:index' %}">条件をクリア</a>{% endif %}
+    </div>
+    <span class="helptext">件名と本文から探します。空白で区切ると、すべての言葉を含むものを探します。</span>
+  </form>
+  {% if searching %}<p role="status" class="search-count">条件に合うお知らせ：{{ announcements|length }} 件</p>{% endif %}
+  {% if announcements %}
+    <div class="work-table-wrap" role="region" aria-label="お知らせ一覧" tabindex="0">
+      <table class="work-table record-set" role="table" aria-label="お知らせの一覧">
+        <thead role="rowgroup"><tr role="row">
+          <th scope="col" role="columnheader">件名</th><th scope="col" role="columnheader">宛先</th><th scope="col" role="columnheader">作成者</th><th scope="col" role="columnheader">状態</th>
+          <th scope="col" role="columnheader">配信日時</th><th scope="col" role="columnheader">既読／配信</th>
+        </tr></thead>
+        <tbody role="rowgroup">
+          {% for announcement in announcements %}
+            <tr role="row">
+              <td role="cell"><span class="mobile-label" aria-hidden="true">件名</span><div class="record-value"><a href="{% url 'announcements:detail' announcement.id %}">{{ announcement.title }}</a></div></td>
+              <td role="cell"><span class="mobile-label" aria-hidden="true">宛先</span><div class="record-value">{% if announcement.target_recipient_id %}{{ announcement.target_recipient.display_name }}{% else %}SJ全員{% endif %}</div></td>
+              <td role="cell"><span class="mobile-label" aria-hidden="true">作成者</span><div class="record-value">{{ announcement.author.display_name }}</div></td>
+              <td role="cell"><span class="mobile-label" aria-hidden="true">状態</span><div class="record-value"><span class="state-label{% if announcement.state == 'draft' %} state-draft{% elif announcement.state == 'withdrawn' %} state-muted{% else %} state-ok{% endif %}">{{ announcement.get_state_display }}{% if announcement.state == 'draft' %}（未配信）{% endif %}</span></div></td>
+              <td role="cell"><span class="mobile-label" aria-hidden="true">配信日時</span><div class="record-value">{{ announcement.published_at|date:"Y/m/d H:i"|default:"―" }}</div></td>
+              <td role="cell" class="num"><span class="mobile-label" aria-hidden="true">既読／配信</span><div class="record-value">
+                {% if announcement.author_id == user.pk and announcement.published_at %}
+                  {{ announcement.read_count }} 人／{{ announcement.total_count }} 人
+                {% else %}―{% endif %}
+              </div></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {% url 'announcements:index' as list_url %}{% url 'announcements:create' as create_url %}
+    {% if searching %}{% include "accounts/empty_state.html" with title="条件に合うお知らせはありません" text="言葉を減らすか、別の言葉で探してみてください。" url=list_url label="条件をクリア" quiet=True %}
+    {% else %}{% include "accounts/empty_state.html" with title="お知らせはまだありません" text="SJ全員に伝えたいことは、お知らせで配信できます。誰が読んだかも分かります。" url=create_url label="全員へのお知らせを作成" %}{% endif %}
+  {% endif %}
+{% endblock %}

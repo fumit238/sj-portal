@@ -1,0 +1,6 @@
+<li{% if alert %} class="is-alert"{% endif %}>
+  <a href="{% if url_name %}{% url url_name %}{% else %}{{ anchor }}{% endif %}" aria-label="{{ name }}（{% if unread and not count %}新着なし{% else %}{% if unread %}未読 {% endif %}{{ count }} 件{% endif %}）{% if alert %}・対応が必要です{% endif %}">
+    <span class="tile-label" aria-hidden="true">{{ label }}</span>
+    <span class="tile-count" aria-hidden="true"><strong>{{ count }}</strong>件</span>
+  </a>
+</li>

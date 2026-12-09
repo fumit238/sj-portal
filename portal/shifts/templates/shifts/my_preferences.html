@@ -1,0 +1,51 @@
+{% extends "shifts/base.html" %}
+{% block title %}自分の勤務希望{% endblock %}
+{% block content %}
+  <nav class="page-links" aria-label="関連する画面">
+    <a href="{% url 'shifts:month' %}?month={{ month }}">月間シフト（全員分）を見る</a>
+  </nav>
+  {% if by_staff %}
+    <p class="proxy-banner"><strong>{{ owner.display_name }}さん</strong>の勤務希望を、職員が代わりに入力しています。保存すると本人に通知が届きます。</p>
+  {% endif %}
+  {% if members %}
+    <form method="get" class="member-picker">
+      <input type="hidden" name="month" value="{{ month }}">
+      <label for="member-picker">代わりに入力するSJ</label>
+      <select id="member-picker" name="member">
+        {% for member in members %}<option value="{{ member.pk }}"{% if member.pk == owner.pk %} selected{% endif %}>{{ member.display_name }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="button-quiet">切り替える</button>
+    </form>
+  {% endif %}
+  <header class="page-heading">
+    <h1>{% if by_staff %}{{ owner.display_name }}さんの{% endif %}{{ month_label }}の勤務希望</h1>
+    <p>入力状況：<span class="shift-state">{{ own_status }}</span>　締切：<strong>{{ deadline|date:"n月j日（D）" }}</strong>
+      {% if deadline_state == "overdue" %}<span class="state-label state-overdue">締切を過ぎています</span>（このまま入力できます）
+      {% elif deadline_state == "soon" %}<span class="state-label state-urgent">締切が近づいています</span>{% endif %}</p>
+  </header>
+  {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+  {% include "shifts/navigation.html" %}
+  <p class="page-lead">勤務できる枠にチェックし、「勤務希望を保存」を押してください。勤務しない月は「この月は勤務希望なし」を選びます。</p>
+  {% if can_copy_previous %}
+    <form method="get" class="copy-previous">
+      <input type="hidden" name="month" value="{{ month }}">
+      <input type="hidden" name="copy" value="previous">
+      {% if by_staff %}<input type="hidden" name="member" value="{{ owner.pk }}">{% endif %}
+      <button type="submit" class="button-quiet">{{ previous_label }}と同じ曜日・勤務枠にチェックを入れる</button>
+      <span class="helptext">毎週同じ曜日に入る人向けです。チェックを入れるだけで、保存はしません。</span>
+    </form>
+  {% endif %}
+  <form method="post" id="shift-preferences" data-confirm-unsaved{% if prefilled %} data-prefilled{% endif %}>
+    {% csrf_token %}
+    {{ form.version }}
+    {{ form.version.errors }}
+    {{ form.non_field_errors }}
+    {{ form.slots.errors }}
+    {% include "shifts/grid.html" %}
+    {{ form.no_preference.errors }}
+    <div class="shift-options">
+      <label for="{{ form.no_preference.id_for_label }}">{{ form.no_preference }} {{ form.no_preference.label }}</label>
+      <button type="submit">勤務希望を保存</button>
+    </div>
+  </form>
+{% endblock %}

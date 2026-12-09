@@ -1,0 +1,121 @@
+{% load static portal_ui %}
+{% portal_interface as ui %}
+{% portal_site as site %}
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#14213a">
+  <title>{% block title %}{% endblock %} | SJ業務ポータル</title>
+  <link rel="manifest" href="{% url 'pwa_manifest' %}">
+  <link rel="icon" type="image/png" href="{% static 'portal/app-192.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'portal/app-192.png' %}">
+  <link rel="stylesheet" href="{% static 'portal/portal.css' %}?v={{ site.app_version }}">
+  <script defer src="{% static 'portal/portal.js' %}?v={{ site.app_version }}"></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body data-app-version="{{ site.app_version }}" class="{% if ui.signed_in %}is-signed-in{% else %}is-signed-out{% endif %}"{% if ui.signed_in %} data-session-seconds="{{ ui.session_seconds }}" data-keep-alive-url="{% url 'announcements:keep_alive' %}"{% endif %}>
+  <script>try{if(localStorage.getItem('sjp-text-size')==='large')document.documentElement.classList.add('text-large');}catch(e){}</script>
+  <a class="skip-link" href="#main-content">本文へ移動</a>
+  {# 1段目：組織とシステムの名前、通知・使い方・自分のアカウント #}
+  <header class="portal-header">
+    {# ポータルが新しい版になったとき、開いたままの画面に出す案内（1分ごとの確認で版の番号を比べる） #}
+    <div class="version-bar" data-version-bar role="status" aria-live="polite" hidden>
+      <p><strong>ポータルが新しい版（<span data-version-new></span>）になりました。</strong><span class="version-bar-note">更新すると、新しい画面に切り替わります。日報の書きかけは消えません。</span></p>
+      <button type="button" class="button button-small" data-version-reload>更新する</button>
+    </div>
+    <div class="portal-header-inner">
+      <a class="portal-brand" href="{% url 'home' %}">
+        <span class="portal-mark" aria-hidden="true">SJ</span>
+        <span class="portal-brand-text">
+          <span class="portal-org">{{ site.organization }}</span>
+          <span class="portal-system">SJ業務ポータル</span>
+        </span>
+      </a>
+      {% if ui.signed_in %}
+      <div class="portal-tools">
+        <a class="portal-bell" href="{% url 'announcements:notifications' %}"{% if ui.notifications_active %} aria-current="page"{% endif %}
+           aria-label="通知{% if ui.unread_notifications %}（新着 {{ ui.unread_notifications }} 件）{% else %}（新着なし）{% endif %}"
+           data-count-url="{% url 'announcements:notification_count' %}">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 21h4"/></svg>
+          <span class="portal-bell-label">通知</span>
+          {% if ui.unread_notifications %}<span class="portal-badge" aria-hidden="true">{{ ui.unread_notifications }}</span>{% endif %}
+        </a>
+        <a class="portal-help" href="{% url 'help' %}" aria-label="使い方・困ったとき"{% if ui.help_active %} aria-current="page"{% endif %}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg>
+          <span class="portal-help-label">使い方</span>
+        </a>
+        <div class="portal-user">
+          <span class="portal-user-name">{{ user.display_name }}{% if ui.role_label %}<span class="portal-role">{{ ui.role_label }}</span>{% endif %}</span>
+          {% include "accounts/session_actions.html" %}
+        </div>
+        <details class="portal-menu">
+          <summary aria-label="主なメニュー">メニュー</summary>
+          <div class="portal-menu-panel">
+            <p class="portal-menu-user">{{ user.display_name }}{% if ui.role_label %}<span class="portal-role">{{ ui.role_label }}</span>{% endif %}</p>
+            {% include "accounts/portal_nav.html" %}
+            <p class="portal-menu-help"><a href="{% url 'help' %}">使い方・困ったとき</a></p>
+            <p class="portal-menu-help text-size" data-text-size hidden><span>文字の大きさ</span>
+              <button type="button" class="button-quiet button-small" data-size="normal">標準</button>
+              <button type="button" class="button-quiet button-small" data-size="large">大きく</button></p>
+            {% include "accounts/session_actions.html" with compact=True %}
+          </div>
+        </details>
+      </div>
+      {% endif %}
+    </div>
+  </header>
+  {% if ui.signed_in %}
+  {# 2段目：業務の分類（社内ポータルのアプリの並び） #}
+  <nav class="portal-global-nav" aria-label="主なメニュー">
+    <ul>
+      {% for section in ui.sections %}
+        <li><a href="{% url section.route %}"{% if section.active %} aria-current="page"{% endif %}{% if section.description %} title="{{ section.description }}"{% endif %}>{% include "accounts/nav_icon.html" with name=section.label %}<span>{{ section.label }}</span></a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+  {% endif %}
+
+  <div class="portal-shell">
+    <main id="main-content" class="portal-content" tabindex="-1">
+      {% if ui.local_pages %}
+        {# 分類の中の画面を切り替えるタブ #}
+        <nav class="portal-local-nav" aria-label="この分類の画面">
+          <ul>
+            {% for page in ui.local_pages %}
+              <li><a href="{% url page.route %}"{% if page.active %} aria-current="page"{% endif %}>{{ page.label }}</a></li>
+            {% endfor %}
+          </ul>
+        </nav>
+      {% endif %}
+      <div class="portal-page {% block page_class %}{% endblock %}">
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+  <footer class="portal-footer">
+    <div class="portal-footer-inner">
+      <p>運用：{{ site.organization }}　{% if site.contact %}問い合わせ：{{ site.contact }}{% else %}操作で困ったときは就職課の職員に声をかけてください。{% endif %}{% if ui.signed_in %}　<a href="{% url 'help' %}">使い方・困ったとき</a>{% endif %}</p>
+      {% if ui.signed_in %}<p class="text-size" data-text-size hidden><span id="text-size-label">文字の大きさ</span>
+        <button type="button" class="button-quiet button-small" data-size="normal" aria-describedby="text-size-label">標準</button>
+        <button type="button" class="button-quiet button-small" data-size="large" aria-describedby="text-size-label">大きく</button></p>{% endif %}
+      <p>就職課の職員と学生スタッフ（SJ）専用の業務システムです。画面の内容を学外に持ち出さないでください。{% if site.version %}　版：{{ site.version }}{% endif %}</p>
+    </div>
+  </footer>
+
+  <div class="session-warning" data-session-warning role="alertdialog" aria-labelledby="session-warning-title" aria-describedby="session-warning-text" hidden>
+    <p id="session-warning-title" class="session-warning-title">まもなく自動でログアウトします</p>
+    <p id="session-warning-text">しばらく操作がないため、あと <strong data-session-left>5分</strong> でログアウトします。続けて使うときは、下のボタンを押してください（日報の書きかけは自動で保存されています）。</p>
+    <button type="button" data-session-continue>ログインを続ける</button>
+  </div>
+  <div class="toast" data-toast role="presentation" aria-hidden="true" hidden></div>
+  <div class="live-notice" data-live-notice role="status" aria-live="polite" hidden>
+    <p class="live-notice-title" data-live-title></p>
+    <p class="live-notice-text" data-live-text></p>
+    <p class="live-notice-actions"><a class="button button-small" data-live-link href="{% url 'announcements:notifications' %}">見る</a>
+      <button type="button" class="button-quiet button-small" data-live-close>閉じる</button></p>
+  </div>
+</body>
+</html>

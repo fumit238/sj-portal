@@ -1,0 +1,59 @@
+{% extends "tasks/base.html" %}
+{% block title %}{{ announcement.title }}{% endblock %}
+{% block content %}
+  <nav class="page-links" aria-label="関連する画面">
+    <a href="{% url 'announcements:index' %}">お知らせの一覧</a>
+  </nav>
+  <header class="page-heading">
+    <h1>{{ announcement.title }}</h1>
+    <p>{% if announcement.target_recipient_id %}<span class="state-label">{% if is_staff %}特定のSJ宛て{% else %}あなた宛て{% endif %}</span>{% else %}<span class="state-label state-muted">全員向け</span>{% endif %}</p>
+  </header>
+  {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+  {% if conflict %}<p role="alert">{{ conflict }}</p>{% endif %}
+  <dl>
+    <dt>差出人</dt><dd>{{ announcement.author.display_name }}</dd>
+    {% if announcement.published_at %}<dt>配信日時</dt><dd>{{ announcement.published_at|date:"Y/m/d（D） H:i" }}</dd>{% endif %}
+    {% if is_staff %}
+      <dt>状態</dt><dd>{{ announcement.get_state_display }}</dd>
+      <dt>宛先</dt><dd>{% if announcement.target_recipient_id %}{{ announcement.target_recipient.display_name }}{% if announcement.target_recipient.login_id %}（{{ announcement.target_recipient.login_id }}）{% endif %}{% else %}SJ全員{% endif %}</dd>
+    {% endif %}
+  </dl>
+  <div class="announcement-body">{{ announcement.body|linebreaks }}</div>
+  {% if not is_staff %}
+    <p class="table-note">返信はできません。質問は個別メッセージか、職員に直接どうぞ。</p>
+  {% endif %}
+
+  {% if counts %}
+    <h2>閲覧状況</h2>
+    <p>{{ counts.read }} 人が既読（配信 {{ counts.total }} 人）</p>
+    {% if is_owner and announcement.state == "published" and counts.read < counts.total %}
+      <form method="post" action="{% url 'announcements:remind' announcement.id %}" class="remind-form">
+        {% csrf_token %}
+        <button type="submit" class="button-quiet">まだ読んでいない {{ unread_count }} 人に、もう一度知らせる</button>
+        <span class="helptext">まだ読んでいない人にだけ、通知がもう一度届きます（1日1回まで）。</span>
+      </form>
+    {% endif %}
+  {% endif %}
+
+  {% if is_owner and announcement.state == "draft" %}
+    <div class="section-divider">
+      <p class="notice"><strong>まだ配信されていません。</strong>内容を確認して、下のボタンで配信してください。</p>
+      <p><a href="{% url 'announcements:edit' announcement.id %}">下書きを修正</a></p>
+      <form method="post" action="{% url 'announcements:publish' announcement.id %}" aria-describedby="publish-impact">
+        {% csrf_token %}
+        <input type="hidden" name="version" value="{{ announcement.version }}">
+        {% if announcement.target_recipient_id %}
+          <p id="publish-impact">送信すると、上記の宛先の「お知らせ」にあなた宛てとして掲示され、通知が届きます。返信する欄はありません。</p>
+        {% else %}
+          <p id="publish-impact">配信すると、利用中のSJ全員の「お知らせ」に掲示され、通知が届きます。配信後に取り下げられますが、すでに読まれた内容は取り消せません。</p>
+        {% endif %}
+        <button type="submit">{% if announcement.target_recipient_id %}この宛先に送る{% else %}SJ全員に配信する{% endif %}</button>
+      </form>
+    </div>
+  {% elif is_owner and announcement.state == "published" %}
+    <form class="section-divider" method="post" action="{% url 'announcements:withdraw' announcement.id %}">
+      {% csrf_token %}
+      <button class="button-danger-outline" type="submit">お知らせを取り下げる</button>
+    </form>
+  {% endif %}
+{% endblock %}

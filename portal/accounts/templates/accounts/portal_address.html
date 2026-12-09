@@ -1,0 +1,41 @@
+{% extends "accounts/base.html" %}
+{% block title %}ポータルのアドレス{% endblock %}
+{% block content %}
+  <div class="address-sheet">
+    <h1>SJ業務ポータルのアドレス</h1>
+    {% if main_url %}
+      {% if wifi_names %}
+        <p class="address-wifi">まず、Wi-Fi「<strong>{{ wifi_names|join:"」「" }}</strong>」につないでください。</p>
+        <p class="address-lead">そのうえで、パソコンやスマートフォンのブラウザーで、次のアドレスを開きます。</p>
+      {% else %}
+        <p class="address-lead">学内のネットワーク（下の「開ける Wi-Fi」）につないだパソコンやスマートフォンのブラウザーで、次のアドレスを開いてください。</p>
+      {% endif %}
+      <p class="address-url">{{ main_url }}</p>
+      <div class="address-qr" aria-label="アドレスの QRコード">{{ qr_svg }}</div>
+      <p class="address-note">スマートフォンは、カメラでこの QRコードを読み取ると開けます。開いたら、ブラウザーの「お気に入り（ブックマーク）」に登録してください。</p>
+      <div class="address-handwrite">
+        <p><strong>開ける Wi-Fi</strong>（試して開けたものを書いてください）</p>
+        <ul class="address-blank">
+          {% for name in wifi_names %}<li>{{ name }}</li>{% endfor %}
+          <li><span class="address-line"></span></li>
+          <li><span class="address-line"></span></li>
+        </ul>
+        <p class="table-note">サーバーのパソコンの接続：{% if wifi_names %}Wi-Fi「{{ wifi_names|join:"」「" }}」{% else %}有線LAN（または Wi-Fi の名前を読み取れませんでした）{% endif %}</p>
+      </div>
+      <div class="address-extra">
+        <p><strong>このアドレスで開けないとき</strong></p>
+        <ul>
+          <li>この紙が古い可能性があります。就職課の職員に、最新のアドレスを確認してください。</li>
+          <li>上の「開ける Wi-Fi」につないでいるか確かめてください。スマートフォンのテザリングや自宅の Wi-Fi、来客用の Wi-Fi からは開けません。</li>
+          <li>学内の Wi-Fi の名前が変わった場合は、新しい名前の Wi-Fi につなぎ直してください（ポータルの中身は消えていません）。</li>
+          <li>パソコン名でも開ける場合があります：<strong>{{ name_url }}</strong></li>
+          {% if other_urls %}<li>ほかのアドレス：{{ other_urls|join:"　" }}</li>{% endif %}
+        </ul>
+      </div>
+      <p class="address-actions"><button type="button" onclick="window.print()">この画面を印刷する</button></p>
+      <p class="table-note">印刷日：{% now "Y年n月j日 H:i" %}　このアドレスは、サーバーのパソコンをネットワークにつなぎ直したときなどに変わることがあります。変わったら印刷し直して貼り替えてください。</p>
+    {% else %}
+      <p role="alert">このパソコンはネットワークにつながっていないため、アドレスを表示できません。有線LANまたは学内 Wi-Fi につないでから、もう一度開いてください。</p>
+    {% endif %}
+  </div>
+{% endblock %}

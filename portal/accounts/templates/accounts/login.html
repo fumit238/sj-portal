@@ -1,0 +1,18 @@
+{% extends "accounts/base.html" %}
+{% block title %}ログイン{% endblock %}
+{% block content %}
+  <h1>ログイン</h1>
+  <p>就職課の職員と学生スタッフ（SJ）が、日報・勤務希望・業務依頼を共有するためのシステムです。</p>
+  <form method="post" action="{% url 'accounts:login' %}">
+    {% csrf_token %}
+    {% include "accounts/form_summary.html" %}
+    {{ form.as_div }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit">ログイン</button>
+  </form>
+  <div class="notice section-divider">
+    <p><strong>ログインできないとき</strong></p>
+    <p>パスワードを忘れた場合やアカウントが停止されている場合は、就職課の職員に初期パスワードの再発行を依頼してください。</p>
+  </div>
+  {% include "accounts/install_app.html" %}
+{% endblock %}

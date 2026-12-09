@@ -1,0 +1,7 @@
+{% if page.paginator.num_pages > 1 %}
+  <nav class="report-nav" aria-label="ページ">
+    {% if page.has_previous %}<a href="?{{ querystring }}page={{ page.previous_page_number }}">‹ 前へ</a>{% endif %}
+    <span>{{ page.number }} / {{ page.paginator.num_pages }} ページ</span>
+    {% if page.has_next %}<a href="?{{ querystring }}page={{ page.next_page_number }}">次へ ›</a>{% endif %}
+  </nav>
+{% endif %}

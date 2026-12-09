@@ -1,0 +1,11 @@
+{# スマホのメニュー。分類ごとに、その中の画面を説明つきで並べる #}
+<nav class="portal-nav" aria-label="主なメニュー">
+  {% for heading, items in ui.groups %}
+    {% if heading %}<div class="portal-nav-heading">{{ heading }}</div>{% endif %}
+    <ul>
+      {% for item in items %}
+        <li><a href="{% url item.route %}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}{% if item.description %}<small>{{ item.description }}</small>{% endif %}</a></li>
+      {% endfor %}
+    </ul>
+  {% endfor %}
+</nav>

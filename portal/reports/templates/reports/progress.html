@@ -1,0 +1,22 @@
+{% if progress.management_form %}
+  {{ progress.management_form }}
+  {{ progress.non_form_errors }}
+{% endif %}
+{% if progress_rows or progress_error %}
+  <fieldset>
+    <legend>担当業務の進捗を反映（任意）</legend>
+    <p>日報と一緒に更新する業務を選び、進捗と次にやることを確認してください。</p>
+    {% if progress_error %}<p class="errorlist" role="alert">{{ progress_error }}</p>{% endif %}
+    {% for task, row in progress_rows %}
+      <details{% if row.include.value or row.errors %} open{% endif %}>
+        <summary>{% if task %}{{ task.title }}・{{ task.get_status_display }}{% else %}選択した業務{% endif %}</summary>
+        {{ row.task_id }}{{ row.version }}
+        {{ row.task_id.errors }}{{ row.version.errors }}
+        {{ row.non_field_errors }}
+        <p>{{ row.include }} {{ row.include.label_tag }}</p>
+        <p>{{ row.status.label_tag }} {{ row.status }} {{ row.status.errors }}</p>
+        <p>{{ row.next_action.label_tag }} {{ row.next_action }} {{ row.next_action.errors }}</p>
+      </details>
+    {% endfor %}
+  </fieldset>
+{% endif %}

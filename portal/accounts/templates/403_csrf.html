@@ -1,0 +1,10 @@
+{% extends "accounts/base.html" %}
+{% block title %}もう一度操作してください{% endblock %}
+{% block content %}
+  <h1>もう一度操作してください</h1>
+  <p>画面を開いてから時間がたったか、別の画面でログインし直したため、送信を受け付けられませんでした。入力した内容は保存されていません。</p>
+  <p>前の画面に戻って再読み込みし、もう一度入力してから送信してください。</p>
+  <p class="page-actions">
+    <a class="button" href="{% url 'home' %}">ホームへ戻る</a>
+  </p>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "accounts/base.html" %}
+{% block title %}この画面は利用できません{% endblock %}
+{% block content %}
+  <h1>この画面は利用できません</h1>
+  <p>この画面を開く権限がありません。職員だけが使える画面か、ご自身の担当ではないデータの可能性があります。</p>
+  <p>必要な作業の場合は、就職課の職員に相談してください。</p>
+  <p class="page-actions">
+    <a class="button" href="{% url 'home' %}">ホームへ戻る</a>
+  </p>
+{% endblock %}

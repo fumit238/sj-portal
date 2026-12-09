@@ -1,0 +1,21 @@
+{% extends "accounts/base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+  <nav class="page-links" aria-label="関連する画面">
+    <a href="{% url 'accounts:member_list' %}">アカウント管理へ戻る</a>
+  </nav>
+  <h1>{{ heading }}</h1>
+  {% if member %}
+    <p>{{ member.display_name }}（{% if kind == "staff" %}{{ member.email|default:"未設定" }}{% else %}{{ member.login_id|default:"未設定" }}{% endif %}）</p>
+  {% elif kind == "staff" %}
+    <p class="page-lead">メールアドレスでログインします。すべての画面を使えます。</p>
+  {% else %}
+    <p class="page-lead">ログインIDでログインします。</p>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    {% include "accounts/form_summary.html" %}
+    {{ form.as_div }}
+    <button type="submit">{{ submit_label }}</button>
+  </form>
+{% endblock %}

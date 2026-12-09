@@ -1,0 +1,6 @@
+<div class="portal-session{% if compact %} compact{% endif %}">
+  <a href="{% url 'accounts:password_change' %}">パスワード変更</a>
+  <form method="post" action="{% url 'accounts:logout' %}" data-logout>{% csrf_token %}
+    <button class="button button-quiet" type="submit">ログアウト</button>
+  </form>
+</div>

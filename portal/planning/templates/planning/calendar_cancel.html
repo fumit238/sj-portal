@@ -1,0 +1,18 @@
+{% extends "tasks/base.html" %}
+{% block title %}イベントの中止{% endblock %}
+{% block content %}
+  <nav class="work-nav" aria-label="戻る">
+    <a href="{% url 'schedule:detail' event.id %}">イベントの詳細</a>
+  </nav>
+  <h1>イベントを中止しますか？</h1>
+  {% if conflict %}<p class="form-conflict" role="alert">{{ conflict }}</p>{% endif %}
+  <p><strong>{{ event.title }}</strong>（登録者 {{ event.owner.display_name }}）</p>
+  <p>中止後も予定表に「中止」と表示され、日時や場所を確認できます。</p>
+  <p>中止の通知は自動で送信されません。関係者には必要に応じて別途連絡してください。</p>
+  <form class="event-cancel-actions" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="version" value="{{ event.version }}">
+    <button class="button-danger" type="submit">中止を確定する</button>
+    <a href="{% url 'schedule:detail' event.id %}">戻る</a>
+  </form>
+{% endblock %}

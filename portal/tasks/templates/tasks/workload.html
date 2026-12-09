@@ -1,0 +1,59 @@
+{% extends "tasks/base.html" %}
+{% block title %}担当状況{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <h1>担当状況</h1>
+    <div class="page-actions">
+      <a class="button button-quiet" href="{% url 'tasks:board' %}">仕事分担表</a>
+      {% if can_declare %}<a class="button" href="{% url 'tasks:availability' %}">自分の依頼受付状況を更新</a>{% endif %}
+    </div>
+  </header>
+  {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+
+  <nav class="work-nav" aria-label="並び順">
+    <a href="?order=ease"{% if order == "ease" %} aria-current="page"{% endif %}>依頼しやすい順</a>
+    <a href="?order=name"{% if order == "name" %} aria-current="page"{% endif %}>氏名順</a>
+  </nav>
+  {% if order == "ease" %}<p class="table-note">並び順：依頼可、要相談、未申告、受付停止の順（同じ場合は主担当の少ない順）</p>{% endif %}
+
+  <div class="work-table-wrap" role="region" aria-label="担当状況の一覧" tabindex="0">
+    <table class="work-table record-set" aria-label="担当状況">
+      <thead><tr>
+        <th scope="col">氏名</th>
+        <th scope="col">依頼受付</th>
+        <th scope="col" class="num">主担当</th>
+        <th scope="col" class="num">共同担当</th>
+        <th scope="col">直近の期限</th>
+        <th scope="col">次のシフト</th>
+        {% if can_request %}<th scope="col">操作</th>{% endif %}
+      </tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td><span class="mobile-label" aria-hidden="true">氏名</span><div class="record-value"><strong>{{ row.member.display_name }}</strong></div></td>
+            <td><span class="mobile-label" aria-hidden="true">依頼受付</span><div class="record-value">
+              <span class="state-label {{ row.status_class }}">{{ row.status_label }}</span>
+              {% if row.availability.note %}<div>{{ row.availability.note }}</div>{% endif %}
+              {% if row.availability %}<small class="portal-muted">{{ row.availability.updated_at|date:"n/j H:i" }} 更新</small>{% endif %}
+            </div></td>
+            <td class="num"><span class="mobile-label" aria-hidden="true">主担当</span><div class="record-value">{{ row.member.primary_count }}件</div></td>
+            <td class="num"><span class="mobile-label" aria-hidden="true">共同担当</span><div class="record-value">{{ row.member.collaborator_count }}件</div></td>
+            <td><span class="mobile-label" aria-hidden="true">直近の期限</span><div class="record-value">{{ row.member.nearest_due|date:"Y/m/d（D）"|default:"―" }}</div></td>
+            <td><span class="mobile-label" aria-hidden="true">次のシフト</span><div class="record-value">{% if row.next_slot %}{{ row.next_slot.shift_date|date:"n/j（D）" }} {{ row.next_slot.period.label }}{% else %}―{% endif %}</div></td>
+            {% if can_request %}
+              <td><span class="mobile-label" aria-hidden="true">操作</span><div class="record-value">
+                {% if row.can_take_request %}
+                  <a class="button button-small" href="{% url 'work_requests:create' %}?recipient={{ row.member.pk }}"
+                     aria-label="{{ row.member.display_name }}さんに業務を依頼する">依頼する</a>
+                {% else %}<span class="portal-muted">受付停止中</span>{% endif %}
+              </div></td>
+            {% endif %}
+          </tr>
+        {% empty %}
+          <tr><td colspan="{% if can_request %}7{% else %}6{% endif %}">利用中のSJアカウントがありません。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="table-note">次のシフト：今日以降で最も近い勤務日</p>
+{% endblock %}

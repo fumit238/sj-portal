@@ -1,0 +1,50 @@
+{% if accounts %}
+  <div class="work-table-wrap" role="region" aria-label="{% if kind == 'staff' %}職員{% else %}SJ{% endif %}アカウントの一覧" tabindex="0">
+    <table class="account-table record-set" aria-label="{% if kind == 'staff' %}職員{% else %}SJ{% endif %}アカウントの一覧">
+      <thead>
+        <tr><th scope="col">氏名</th><th scope="col">{{ id_label }}</th><th scope="col">状態</th><th scope="col">操作</th></tr>
+      </thead>
+      <tbody>
+        {% for account in accounts %}
+          <tr id="account-{{ account.id }}"{% if account.locked_until %} class="is-locked"{% endif %}>
+            <td><span class="mobile-label" aria-hidden="true">氏名</span><strong class="record-value">{{ account.display_name }}{% if account.pk == user.pk %}（自分）{% endif %}</strong></td>
+            <td><span class="mobile-label" aria-hidden="true">{{ id_label }}</span><span class="record-value">{% if kind == "staff" %}{{ account.email|default:"未設定" }}{% else %}{{ account.login_id|default:"未設定" }}{% endif %}</span></td>
+            <td><span class="mobile-label" aria-hidden="true">状態</span><span class="record-value">
+              {% if not account.is_active %}<span class="state-label state-muted">停止中</span>
+              {% elif account.must_change_password %}<span class="state-label state-draft">初回ログイン待ち</span>
+              {% else %}<span class="state-label state-ok">利用中</span>{% endif %}
+              {% if account.locked_until %}<span class="state-label state-urgent">ログインのロック中</span>
+                <span class="lock-note">{{ account.locked_until|date:"H:i" }}に自動で解除</span>{% endif %}</span></td>
+            <td><span class="mobile-label" aria-hidden="true">操作</span>
+              <div class="record-value action-row">
+                <a class="button button-quiet button-small" href="{% url 'accounts:account_edit' kind account.id %}"
+                   aria-label="{{ account.display_name }}のアカウント情報を変更">変更</a>
+                {% if account.locked_until %}
+                  <form class="inline-form" method="post" action="{% url 'accounts:account_unlock' kind account.id %}">
+                    {% csrf_token %}<button class="button-small" type="submit" aria-label="{{ account.display_name }}のログインのロックを解除">ロックを解除</button>
+                  </form>
+                {% endif %}
+                {% if account.is_active %}
+                  {% if account.pk != user.pk %}
+                    <a class="button button-quiet button-small"
+                       href="{% if kind == 'staff' %}{% url 'accounts:staff_reissue' account.id %}{% else %}{% url 'accounts:member_reissue' account.id %}{% endif %}"
+                       aria-label="{{ account.display_name }}の初期パスワードを再発行">初期パスワードを再発行</a>
+                    <a class="button button-danger-outline button-small"
+                       href="{% if kind == 'staff' %}{% url 'accounts:staff_suspend' account.id %}{% else %}{% url 'accounts:member_suspend' account.id %}{% endif %}"
+                       aria-label="{{ account.display_name }}のアカウントを停止（確認画面へ）">停止…</a>
+                  {% endif %}
+                {% else %}
+                  <form class="inline-form" method="post" action="{% url 'accounts:account_reactivate' kind account.id %}">
+                    {% csrf_token %}<button class="button-quiet button-small" type="submit" aria-label="{{ account.display_name }}のアカウントを再開">再開</button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <p>{{ empty }}</p>
+{% endif %}

@@ -1,0 +1,4 @@
+# PostgreSQL を使う場合だけ追加で入れる（標準の SQLite では不要）
+-r requirements.txt
+psycopg==3.3.9
+psycopg-binary==3.3.9

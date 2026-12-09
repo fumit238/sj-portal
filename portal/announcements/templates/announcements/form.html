@@ -1,0 +1,21 @@
+{% extends "tasks/base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+  <nav class="page-links" aria-label="関連する画面">
+    <a href="{% url 'announcements:index' %}">お知らせの一覧</a>
+    {% if announcement %}<a href="{% url 'announcements:detail' announcement.id %}">最新版を見る</a>{% endif %}
+  </nav>
+  <h1>{{ heading }}</h1>
+  {% if individual %}
+    <p class="notice">選んだSJの「お知らせ」に<strong>あなた宛て</strong>として掲示され、通知も届きます。<strong>返信はできません。</strong>返事が必要なら<a href="{% url 'messaging:start' %}">個別メッセージ</a>を使ってください。</p>
+  {% else %}
+    <p class="notice">利用中のSJ全員の「お知らせ」に掲示され、通知も届きます。<strong>返信はできません。</strong></p>
+  {% endif %}
+  <p class="page-lead">まず下書きとして保存し、次の画面で内容を確認してから配信します。</p>
+  <form method="post">
+    {% csrf_token %}
+    {% include "accounts/form_summary.html" %}
+    {{ form.as_div }}
+    <button type="submit">下書きを保存して確認へ</button>
+  </form>
+{% endblock %}

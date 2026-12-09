@@ -1,0 +1,81 @@
+{% extends "accounts/base.html" %}
+{% block title %}ポータルの更新{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <h1>ポータルの更新</h1>
+  </header>
+  {% for message in messages %}<p role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}">{{ message }}</p>{% endfor %}
+  <p class="page-lead">開発担当者が新しい版を出すと、ここに表示されます。更新してもデータ（日報・シフト・アカウントなど）はそのまま残ります。</p>
+
+  {% if progress %}
+    <section class="update-progress{% if progress.running %} is-running{% endif %}" aria-labelledby="update-progress-title"
+             data-update-status="{% url 'accounts:portal_update_status' %}" data-update-running="{{ progress.running|yesno:'1,0' }}" data-update-from="{{ current_version }}">
+      <h2 id="update-progress-title">更新の状況</h2>
+      <p class="update-progress-state" aria-live="polite" data-update-label>
+        {% if progress.state == "done" %}<span class="state-label state-ok">完了</span>{% elif progress.state == "rolled_back" or progress.state == "error" or progress.state == "stalled" %}<span class="state-label state-urgent">要確認</span>{% elif progress.running %}<span class="state-label">更新中</span>{% endif %}
+        {{ progress.label }}
+      </p>
+      {% if progress.message %}<p class="update-progress-message" data-update-message>{{ progress.message }}</p>{% endif %}
+      {% if progress.running %}<p class="table-note">この画面は開いたままにしてください。終わると自動で新しい版の画面に切り替わります（1〜3分）。</p>{% endif %}
+      {% if progress.state == "rolled_back" or progress.state == "error" or progress.state == "stalled" %}
+        <p class="table-note">記録は C:\SJPortal\data\logs にある update- で始まるファイルです。開発担当者に送ってください。</p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  <section aria-labelledby="update-version-title">
+    <h2 id="update-version-title">版</h2>
+    <dl>
+      <dt>今の版</dt><dd>{{ current_version }}</dd>
+      <dt>公開中の最新の版</dt>
+      <dd>{% if check.release %}{{ check.release.version }}{% if release %}　<span class="state-label state-draft">新しい版があります</span>{% else %}　<span class="state-label state-ok">最新です</span>{% endif %}{% else %}まだ確かめていません{% endif %}</dd>
+      <dt>最後に確かめた日時</dt>
+      <dd>{% if checked_at %}<time datetime="{{ checked_at|date:'c' }}">{{ checked_at|date:"Y年n月j日 H:i" }}</time>{% else %}—{% endif %}{% if check.error %}<br><span class="update-error">確かめられませんでした：{{ check.error }}</span>{% endif %}</dd>
+    </dl>
+    {% if repo_configured %}
+      <form method="post" class="inline-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="check">
+        <button type="submit" class="button button-quiet">今すぐ確かめる</button>
+        <span class="table-note">ふだんは6時間に1回、自動で確かめています。</span>
+      </form>
+    {% else %}
+      <p class="table-note">新しい版の確認先が設定されていません（設定ファイルの PORTAL_UPDATE_REPO）。</p>
+    {% endif %}
+  </section>
+
+  {% if release %}
+    <section class="section-divider update-release" aria-labelledby="update-release-title">
+      <h2 id="update-release-title">{{ release.name }}</h2>
+      <p class="table-note">{% if release.published_at %}公開：{{ release.published_at|slice:":10" }}　{% endif %}今の版 {{ current_version }} → 新しい版 {{ release.version }}</p>
+      {% if release.notes %}<div class="update-notes">{{ release.notes }}</div>{% endif %}
+
+      {% if progress.running %}
+        <p class="table-note">いま更新の途中です。</p>
+      {% elif not installable %}
+        <p role="alert">この版には自動の更新に必要なファイルがありません。開発担当者に知らせてください。</p>
+      {% elif not supported %}
+        <div class="update-manual">
+          <p><strong>このパソコンでは、画面からの更新は使えません。</strong>次の手順で更新してください。</p>
+          <ol>
+            <li>開発担当者から新しい版の ZIP を受け取り、デスクトップなどに展開する</li>
+            <li>展開したフォルダの「セットアップ・更新.bat」をダブルクリックする</li>
+            <li>「このアプリがデバイスに変更を加えることを許可しますか？」と出たら「はい」を押す</li>
+          </ol>
+        </div>
+      {% else %}
+        <form method="post" class="update-start" data-confirm-message="ポータルを {{ release.version }} に更新します。更新の間（1〜3分）は、誰もポータルを開けません。SJが日報を書いている途中でないか確かめてから進めてください。よろしいですか？">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="start">
+          <input type="hidden" name="version" value="{{ release.version }}">
+          <ul class="update-points">
+            <li>更新の前に、データを自動でバックアップします。</li>
+            <li>更新の間（1〜3分）は、ポータルを開けません。授業の合間など、使う人が少ない時間に行ってください。</li>
+            <li>うまくいかなかったときは、自動で元の版とデータに戻します。</li>
+          </ul>
+          <button type="submit" class="button">{{ release.version }} に更新する</button>
+        </form>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "accounts/base.html" %}
+{% block title %}ページが見つかりません{% endblock %}
+{% block content %}
+  <h1>ページが見つかりません</h1>
+  <p>開こうとしたページは、削除されたか、アドレスが変わった可能性があります。お気に入りやブックマークから開いた場合は、ホームから開き直してください。</p>
+  <p class="page-actions">
+    <a class="button" href="{% url 'home' %}">ホームへ戻る</a>
+  </p>
+{% endblock %}

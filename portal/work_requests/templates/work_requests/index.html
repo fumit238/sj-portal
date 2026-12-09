@@ -1,0 +1,45 @@
+{% extends "tasks/base.html" %}
+{% block title %}業務依頼{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <h1>業務依頼</h1>
+    <div class="page-actions">
+      {% if staff %}<a class="button" href="{% url 'work_requests:create' %}">業務依頼を作成</a>{% endif %}
+    </div>
+  </header>
+  {% if staff %}
+    <nav class="work-nav" aria-label="表示する依頼">
+      <a href="?scope=mine"{% if scope == "mine" %} aria-current="page"{% endif %}>自分が出した依頼</a>
+      <a href="?scope=all"{% if scope == "all" %} aria-current="page"{% endif %}>課内のすべての依頼</a>
+    </nav>
+    {% if scope == "all" %}<p class="table-note">他の職員が出した依頼は閲覧のみできます。他の職員の下書きは表示しません。</p>{% endif %}
+  {% endif %}
+  {% if work_requests %}
+    <div class="work-table-wrap" role="region" aria-label="業務依頼の一覧" tabindex="0">
+      <table class="work-table record-set" role="table" aria-label="業務依頼の一覧">
+        <thead role="rowgroup"><tr role="row">
+          <th scope="col" role="columnheader">業務名</th>
+          {% if staff and scope == "all" %}<th scope="col" role="columnheader">依頼元</th>{% endif %}
+          <th scope="col" role="columnheader">{% if staff %}宛先{% else %}依頼元{% endif %}</th>
+          <th scope="col" role="columnheader">状態</th><th scope="col" role="columnheader">返答期限</th><th scope="col" role="columnheader">作業期限</th>
+        </tr></thead>
+        <tbody role="rowgroup">
+          {% for item in work_requests %}
+            <tr role="row">
+              <td role="cell"><span class="mobile-label" aria-hidden="true">業務名</span><div class="record-value"><a href="{% url 'work_requests:detail' item.id %}">{{ item.share_title }}</a></div></td>
+              {% if staff and scope == "all" %}<td role="cell"><span class="mobile-label" aria-hidden="true">依頼元</span><div class="record-value">{{ item.requester.display_name }}</div></td>{% endif %}
+              <td role="cell"><span class="mobile-label" aria-hidden="true">{% if staff %}宛先{% else %}依頼元{% endif %}</span><div class="record-value">{% if staff %}{{ item.recipient.display_name }}{% else %}{{ item.requester.display_name }}{% endif %}</div></td>
+              <td role="cell"><span class="mobile-label" aria-hidden="true">状態</span><div class="record-value">{{ item.displayed_status }}</div></td>
+              <td role="cell"><span class="mobile-label" aria-hidden="true">返答期限</span><div class="record-value">{{ item.reply_due_at|date:"Y/m/d H:i"|default:"―" }}</div></td>
+              <td role="cell"><span class="mobile-label" aria-hidden="true">作業期限</span><div class="record-value">{{ item.work_due_date|date:"Y/m/d"|default:"―" }}</div></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {% url 'work_requests:create' as create_url %}
+    {% if staff %}{% include "accounts/empty_state.html" with title="業務依頼はまだありません" text="SJに頼みたい仕事があれば、依頼を作って送れます。引き受けられると仕事分担表に載ります。" url=create_url label="業務依頼を作成" %}
+    {% else %}{% include "accounts/empty_state.html" with title="業務依頼はまだありません" text="職員から依頼が届くと、ここと右上のベルに表示されます。" %}{% endif %}
+  {% endif %}
+{% endblock %}

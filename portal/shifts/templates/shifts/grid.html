@@ -1,0 +1,58 @@
+{# シフト表は平日だけなので、土日は「今日の列へ移動」を出さない #}
+{% if today|date:"Y-m" == month and today|date:"w" != "0" and today|date:"w" != "6" %}<p class="shift-jump"><a class="only-weeks" href="#shift-today">今日（{{ today|date:"n月j日" }}）の列へ移動</a><a class="only-days" href="#shift-today-day">今日（{{ today|date:"n月j日" }}）の行へ移動</a></p>{% endif %}
+
+{# PC・タブレット：週ごとに「勤務枠 × 日付」の表 #}
+<div class="shift-layout shift-layout-weeks">
+{% for week in weeks %}
+  <div class="calendar-week" role="region" aria-label="{{ month_label }} 第{{ forloop.counter }}週の勤務枠" tabindex="0">
+    <table aria-label="{{ month_label }} 第{{ forloop.counter }}週">
+      <thead>
+        <tr>
+          <th scope="col">勤務枠</th>
+          {% for day, weekday in week.dates %}
+            {% if day %}
+              <th scope="col"{% if day == today %} class="is-today" id="shift-today" aria-current="date"{% endif %}>{{ day|date:"n/j" }}（{{ weekday }}）{% if day == today %}<span class="today-mark">今日</span>{% endif %}</th>
+            {% else %}
+              <th scope="col" class="empty">{{ weekday }}</th>
+            {% endif %}
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in week.rows %}
+          <tr>
+            <th scope="row">{{ row.period.label }}{% if row.period.default_start %}<small class="period-time"><span>{{ row.period.default_start|time:"G:i" }}〜</span><span>{{ row.period.default_end|time:"G:i" }}</span></small>{% endif %}</th>
+            {% for cell in row.cells %}
+              {% include "shifts/grid_cell.html" %}
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endfor %}
+</div>
+
+{# スマートフォン：1行＝1日。左右にスクロールしなくても全部見える #}
+<div class="shift-layout shift-layout-days">
+{% for week in weeks %}
+  <table class="shift-days" aria-label="{{ month_label }} 第{{ forloop.counter }}週">
+    <thead>
+      <tr>
+        <th scope="col">日付</th>
+        {% for row in week.rows %}<th scope="col">{{ row.period.label }}</th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for entry in week.days %}
+        <tr{% if entry.day == today %} class="is-today" id="shift-today-day" aria-current="date"{% endif %}>
+          <th scope="row">{{ entry.day|date:"n/j" }}<span>（{{ entry.weekday }}）</span>{% if entry.day == today %}<span class="today-mark">今日</span>{% endif %}</th>
+          {% for cell in entry.cells %}
+            {% include "shifts/grid_cell.html" with mobile=True %}
+          {% endfor %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endfor %}
+</div>
