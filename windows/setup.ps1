@@ -237,9 +237,13 @@ try {
         $desktop = [Environment]::GetFolderPath("CommonDesktopDirectory")
         [IO.File]::WriteAllText((Join-Path $desktop $ShortcutNames[0]), "[InternetShortcut]`r`nURL=http://localhost:$Port/`r`n", [Text.Encoding]::Default)
         [IO.File]::WriteAllText((Join-Path $desktop $ShortcutNames[1]), "[InternetShortcut]`r`nURL=http://localhost:$Port/portal-address/`r`n", [Text.Encoding]::Default)
+        # ショートカットを作る Windows の仕組み（WScript.Shell）は、日本語版以外の Windows では日本語の名前で保存できないため、
+        # 英数字の名前で作ってから付け替える
         $shell = New-Object -ComObject WScript.Shell
-        $link = $shell.CreateShortcut((Join-Path $desktop $ShortcutNames[2]))
+        $linkTemp = Join-Path $desktop "sj-portal-folder.lnk"
+        $link = $shell.CreateShortcut($linkTemp)
         $link.TargetPath = $Root; $link.Save()
+        Move-Item -LiteralPath $linkTemp -Destination (Join-Path $desktop $ShortcutNames[2]) -Force
         Write-Ok "デスクトップに「SJ業務ポータル」「SJ業務ポータルのアドレス（掲示用）」「SJ業務ポータル（管理用フォルダ）」を作りました。"
 
         Start-ScheduledTask -TaskName "$($TaskPrefix)_サーバー"

@@ -63,7 +63,8 @@ procedure InstallPython;
 var
   ResultCode: Integer;
 begin
-  if HasPython then
+  { 自動のテストでは、もともと入っている Python があっても同梱の Python を入れて、その流れを確かめる }
+  if HasPython and not IsTestRun then
     exit;
   WizardForm.StatusLabel.Caption := 'Python を入れています（数分かかることがあります）…';
   if not Exec(ExpandConstant('{tmp}\python-setup.exe'),

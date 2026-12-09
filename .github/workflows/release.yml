@@ -114,8 +114,14 @@ jobs:
             Get-ChildItem C:\SJPortal\data\logs -Filter setup-*.log -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName | Select-Object -Last 60 }
             throw "インストーラーで入れたポータルが動きませんでした（終了コード $($process.ExitCode)）。"
           }
+          $setupLog = Get-ChildItem C:\SJPortal\data\logs -Filter setup-*.log | Select-Object -First 1
+          $used = Select-String -Path $setupLog.FullName -Pattern 'Python：' | Select-Object -First 1
+          Write-Host "セットアップが使った Python：$($used.Line.Trim())"
+          if ($used.Line -notmatch [regex]::Escape("$env:ProgramFiles\Python")) { throw "同梱の Python が使われていません。" }
+          foreach ($name in 'SJ業務ポータル.url', 'SJ業務ポータルのアドレス（掲示用）.url', 'SJ業務ポータル（管理用フォルダ）.lnk') {
+            if (-not (Test-Path (Join-Path "$env:PUBLIC\Desktop" $name))) { throw "デスクトップに $name がありません。" }
+          }
           Write-Host "インストーラーで入れたポータルが動きました。"
-          Get-ChildItem "$env:ProgramFiles\Python3*\python.exe" | ForEach-Object { Write-Host "同梱の Python：$($_.FullName)" }
       - uses: actions/upload-artifact@v4
         with:
           name: installer
