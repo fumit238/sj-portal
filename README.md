@@ -223,7 +223,7 @@ Copy-Item .\.env.example .\.env      # DJANGO_SECRET_KEY を入れる
 .\.venv\Scripts\python.exe manage.py test --settings=config.test_settings
 ```
 
-157件。権限（誰が何を見られるか・アカウント管理）、業務依頼の流れ、通知、日報の検索、ログインの試行回数制限、アドレス画面などを確認します。
+160件。権限（誰が何を見られるか・アカウント管理）、業務依頼の流れ、通知、日報の検索、ログインの試行回数制限、アドレス画面などを確認します。
 
 ## 9. フォルダ構成
 
