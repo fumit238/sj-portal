@@ -13,7 +13,7 @@
   <p class="page-lead">入力された勤務希望が、そのまま勤務日です。<span class="screen-only">「Excel で保存」は、この表と同じ形の Excel ファイルを保存します。</span></p>
   <p class="print-only print-meta">{{ printed_at|date:"Y年n月j日 H:i" }} 時点</p>
   {% if members %}
-    <form method="get" action="{% url 'shifts:mine' %}" class="member-picker">
+    <form method="get" action="{% url 'shifts:mine' %}" class="member-picker screen-only">
       <input type="hidden" name="month" value="{{ month }}">
       <label for="proxy-member">SJの勤務希望を代わりに入力する</label>
       <select id="proxy-member" name="member">

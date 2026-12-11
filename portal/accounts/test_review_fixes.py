@@ -623,14 +623,15 @@ class ReviewFixTests(TestCase):
         form = self.client.get(reverse("reports:create"))
         self.assertContains(form, f'data-draft="report:{self.sj.pk}:new"')
         self.assertContains(form, "書きかけは、このブラウザーに自動で保存されます")
-        self._shift(self.sj, timezone.localdate() + timedelta(days=1))
+        today = timezone.localdate()
+        self._shift(self.sj, today + timedelta(days=1))
         response = self.client.post(reverse("reports:create"), {
-            "work_date": timezone.localdate().isoformat(), "start_time": "13:00", "end_time": "16:30",
+            "work_date": today.isoformat(), "start_time": "13:00", "end_time": "16:30",
             "work_summary": "求人票の整理", "handover": "", "submission_key": str(uuid4()),
         }, follow=True)
         self.assertContains(response, "今日もお疲れさまでした")
         self.assertContains(response, "3時間30分")
-        self.assertContains(response, f'data-draft-clear="report:{self.sj.pk}:new"')
+        self.assertContains(response, f'data-draft-clear="report:{self.sj.pk}:new:{today.isoformat()}"')
         self.assertContains(response, "ログアウトして終わる")
         # もう一度開いたときは出さない
         again = self.client.get(response.redirect_chain[-1][0])
@@ -768,6 +769,34 @@ class ReviewFixTests(TestCase):
             days = book.read("xl/worksheets/sheet2.xml").decode()
         self.assertIn(">SJ A<", days)
         self.assertIn("<v>2</v>", days)
+
+    def test_report_excel_keeps_same_name_accounts_separate(self):
+        import io
+        import zipfile
+        from xml.etree import ElementTree
+
+        self.busy.display_name = self.sj.display_name
+        self.busy.save(update_fields=["display_name"])
+        self._report(self.sj, "受付")
+        report = self._report(self.busy, "片付け")
+        report.reference_ended_at = report.reference_started_at + timedelta(hours=2)
+        report.save(update_fields=["reference_ended_at"])
+        self.client.force_login(self.staff)
+        export = self.client.get(reverse("reports:export"))
+        with zipfile.ZipFile(io.BytesIO(export.content)) as book:
+            sheet = ElementTree.fromstring(book.read("xl/worksheets/sheet2.xml"))
+        rows = [
+            ["".join(cell.itertext()) for cell in row][:3]
+            for row in sheet.findall(".//{*}sheetData/{*}row")[3:]
+        ]
+        self.assertCountEqual(rows, [
+            [f"{self.sj.display_name}（{self.sj.login_id}）", "1", "1時間00分"],
+            [f"{self.busy.display_name}（{self.busy.login_id}）", "1", "2時間00分"],
+        ])
+        report_list = reverse("reports:list")
+        self.assertContains(self.client.get(report_list), f"{self.busy.display_name}（{self.busy.login_id}）")
+        self.client.force_login(self.sj)
+        self.assertNotContains(self.client.get(report_list), f"{self.busy.display_name}（{self.busy.login_id}）")
 
     def test_empty_states_offer_next_step(self):
         self.client.force_login(self.sj)

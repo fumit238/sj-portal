@@ -251,6 +251,7 @@ def notification_count(request):
         if receipt:
             latest = {
                 "id": str(receipt.announcement_id), "title": receipt.announcement.title,
+                "delivered_at": receipt.delivered_at.isoformat(timespec="microseconds"),
                 "url": reverse("announcements:detail", args=[receipt.announcement_id]),
             }
     return JsonResponse({"unread": unread, "signed_in": True, "latest_announcement": latest, "version": settings.APP_VERSION})

@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import date
 from uuid import uuid4
 
@@ -71,14 +72,16 @@ def report_absence(request):
 @require_http_methods(["GET"])
 def report_list(request):
     _require_reader(request.user)
-    is_member = RoleGrant.Role.SJ in report_roles(request.user)
+    roles = report_roles(request.user)
     params = request.GET.copy()
     params.pop("page", None)
-    search = ReportSearchForm(params or None)
-    found = search.apply(reports_visible_to(request.user)).annotate(thanks_count=Count("thanks"))
+    search = ReportSearchForm(params or None, show_login_id=RoleGrant.Role.STAFF in roles)
+    found = search.apply(reports_visible_to(request.user)).annotate(thanks_count=Count("thanks")).order_by(
+        "-work_date", "-reference_started_at", "-pk",
+    )
     reports = Paginator(found, 20).get_page(request.GET.get("page"))
     return render(request, "reports/list.html", {
-        "reports": reports, "can_write": is_member, "search": search,
+        "reports": reports, "can_write": RoleGrant.Role.SJ in roles, "search": search,
         "filtering": search.is_filtering(),
         # ページを移っても検索条件を保つ
         "querystring": params.urlencode() + "&" if params else "",
@@ -97,6 +100,16 @@ def report_export(request):
     found = search.apply(reports_visible_to(request.user)).order_by(
         "work_date", "reference_started_at", "author__display_name",
     )
+    authors = {report.author_id: report.author for report in found}
+    name_counts = Counter(author.display_name for author in authors.values())
+    staff = RoleGrant.Role.STAFF in report_roles(request.user)
+    labels = {}
+    for number, (author_id, author) in enumerate(sorted(authors.items()), 1):
+        name = author.display_name
+        if name_counts[name] > 1:
+            identifier = author.login_id if staff and author.login_id else f"区別用 {number}"
+            name = f"{name}（{identifier}）"
+        labels[author_id] = name
     now = timezone.localtime()
     sheet = Sheet("日報")
     sheet.widths = {0: 12, 1: 5, 2: 13, 3: 8, 4: 8, 5: 46, 6: 40}
@@ -115,14 +128,12 @@ def report_export(request):
     totals = {}
     for report in found:
         count += 1
-        person = totals.setdefault(report.author.display_name, {"days": set(), "minutes": 0, "first": None, "last": None})
+        person = totals.setdefault(report.author_id, {"days": set(), "minutes": 0})
         person["days"].add(report.work_date)
         person["minutes"] += max(0, int((report.reference_ended_at - report.reference_started_at).total_seconds() // 60))
-        person["first"] = min(filter(None, [person["first"], report.work_date]))
-        person["last"] = max(filter(None, [person["last"], report.work_date]))
         sheet.add([
             report.work_date.strftime("%Y/%m/%d"), "月火水木金土日"[report.work_date.weekday()],
-            report.author.display_name,
+            labels[report.author_id],
             timezone.localtime(report.reference_started_at).strftime("%H:%M"),
             timezone.localtime(report.reference_ended_at).strftime("%H:%M"),
             report.work_summary, report.handover,
@@ -137,12 +148,13 @@ def report_export(request):
     row = summary.add([(f"{condition}　時間は日報の出勤・退勤（参考）から計算。正式な勤怠はタイムカード", NOTE)], height=None)
     summary.merge(row, 0, 4)
     summary.add([("氏名", HEAD), ("日報の日数", HEAD), ("合計時間（参考）", HEAD), ("最初の日", HEAD), ("最後の日", HEAD)], height=22)
-    for name in sorted(totals):
-        person = totals[name]
+    for author_id in sorted(totals, key=labels.__getitem__):
+        person = totals[author_id]
+        days = person["days"]
         hours, minutes = divmod(person["minutes"], 60)
         summary.add([
-            name, len(person["days"]), f"{hours}時間{minutes:02}分",
-            person["first"].strftime("%Y/%m/%d"), person["last"].strftime("%Y/%m/%d"),
+            labels[author_id], len(days), f"{hours}時間{minutes:02}分",
+            min(days).strftime("%Y/%m/%d"), max(days).strftime("%Y/%m/%d"),
         ])
     if not totals:
         summary.add(["該当する日報はありません", "", "", "", ""])
@@ -205,7 +217,7 @@ def report_detail(request, report_id):
         Notification.objects.filter(
             recipient=request.user, kind=Notification.Kind.REPORT_THANKED, target_id=report.pk, read_at__isnull=True,
         ).update(read_at=timezone.now())
-    saved = request.session.pop("report_saved", None)
+    saved = request.session.pop(f"report_saved:{report.pk}", None) if can_edit else None
     visible = reports_visible_to(request.user)
     same_day = Q(work_date=report.work_date)
     same_time = same_day & Q(reference_started_at=report.reference_started_at)
@@ -273,7 +285,8 @@ def report_create(request):
             )
             status = 409
         else:
-            request.session["report_saved"] = {"draft": _draft_key(request.user), "new": True}
+            draft = f"{_draft_key(request.user)}:{report.work_date.isoformat()}"
+            request.session[f"report_saved:{report.pk}"] = {"draft": draft, "new": True}
             return redirect("reports:detail", report_id=report.pk)
     return render(request, "reports/form.html", {
         "form": form, "heading": "日報を書く", "submit_label": "日報を登録",
@@ -314,7 +327,7 @@ def report_correct(request, report_id):
             status = 409
         else:
             messages.success(request, "日報の訂正を保存しました。")
-            request.session["report_saved"] = {"draft": _draft_key(request.user, report), "new": False}
+            request.session[f"report_saved:{report.pk}"] = {"draft": _draft_key(request.user, report), "new": False}
             return redirect("reports:detail", report_id=report.pk)
     return render(request, "reports/form.html", {
         "form": form, "report": report, "heading": "日報を訂正", "submit_label": "訂正を保存",

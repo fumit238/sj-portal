@@ -127,6 +127,20 @@ class DailyReportTests(TestCase):
             403,
         )
 
+    def test_report_list_orders_newest_work_first(self):
+        older = self.add_report(work_date="2025-05-11")
+        newer = self.add_report(work_date="2025-05-12")
+        self.client.force_login(self.staff)
+        listing = self.client.get(reverse("reports:list"))
+        self.assertEqual(list(listing.context["reports"]), [newer, older])
+
+    def test_opening_another_report_does_not_consume_saved_draft_marker(self):
+        other = self.add_report(work_date="2025-05-11")
+        created = self.client.post(reverse("reports:create"), self.payload())
+        unrelated = self.client.get(reverse("reports:detail", args=[other.pk]))
+        self.assertContains(unrelated, f'data-draft-clear="report:{self.author.pk}:new:2025-05-11"')
+        self.assertContains(self.client.get(created.url), f'data-draft-clear="report:{self.author.pk}:new:2025-05-12"')
+
     def test_repeated_create_uses_same_id_and_revision(self):
         self.client.force_login(self.author)
         payload = self.payload()

@@ -1576,6 +1576,7 @@ body:not(:has(.portal-global-nav)) .portal-content { max-width: 30rem; padding-t
   --btn-hover: #ffffff;
   --danger: #ff8089;
   --danger-solid: #d93a4b;   /* 白い文字を載せる赤。4.6:1 */
+  --danger-hover: #b92335;
   --danger-tint: rgba(255, 99, 112, .1);
   --danger-line: rgba(255, 128, 137, .4);
   --warn-text: #f5c96a;
@@ -1618,6 +1619,7 @@ body:not(:has(.portal-global-nav)) .portal-content { max-width: 30rem; padding-t
   --btn-hover: #2a2e36;
   --danger: #b42336;
   --danger-solid: #c62a3e;
+  --danger-hover: #a81d30;
   --danger-tint: #fdeef0;
   --danger-line: #eeb0b8;
   --warn-text: #6b4a00;
@@ -1695,7 +1697,7 @@ button:hover, .button:hover, .schedule-link:hover { color: var(--btn-text); back
 .button-quiet, .portal-page .button-quiet { color: var(--text); background: transparent; border: 1px solid var(--line-strong); }
 .button-quiet:hover { color: var(--text); background: var(--hover); border-color: var(--text-sub); }
 .button-danger { color: #fff; background: var(--danger-solid); border-color: var(--danger-solid); }
-.button-danger:hover { color: #fff; background: var(--danger-solid); border-color: var(--danger-solid); filter: brightness(1.1); }
+.button-danger:hover { color: #fff; background: var(--danger-hover); border-color: var(--danger-hover); }
 .button-danger-outline { color: var(--danger); background: transparent; border-color: var(--danger-line); }
 .button-danger-outline:hover { color: #fff; background: var(--danger-solid); border-color: var(--danger-solid); }
 
@@ -1806,6 +1808,9 @@ fieldset { border-color: var(--line); }
 
 /* ---------- スマートフォン ---------- */
 @media (max-width: 48rem) {
+  .portal-header-inner { position: relative; flex-wrap: wrap; row-gap: .25rem; }
+  .portal-tools { flex-wrap: wrap; justify-content: flex-end; margin-inline-start: auto; }
+  .portal-update-panel { position: absolute; top: 100%; }
   .portal-mark { inline-size: 1.85rem; block-size: 1.85rem; font-size: .8125rem; }
   .portal-system { font-size: 1rem; letter-spacing: .06em; }
   .home-heading h1 { font-size: 1.5rem; }
@@ -1825,6 +1830,11 @@ fieldset { border-color: var(--line); }
     --primary: #000; --primary-dark: #000; --primary-tint: #eee; --btn-bg: #fff; --btn-text: #000; --btn-hover: #fff;
   }
   body { background: #fff !important; }
+  .portal-content:has(> .shift-month-page) { padding: 0; }
+  .portal-content > .shift-month-page { padding: 0; border: 0; }
+  .shift-month-page .calendar-week th:first-child { width: 22mm; }
+  .shift-month-page .period-time { font-size: 8pt; white-space: nowrap; }
+  .shift-month-page .period-time span { display: inline; }
   input, textarea, select { color: #000 !important; background: #fff !important; border-color: #555 !important; box-shadow: none !important; }
   button, .button { color: #000 !important; background: #fff !important; border: 1px solid #555 !important; }
 }

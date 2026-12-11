@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.utils import timezone
 
+from portal.accounts.fields import RecipientField
 from portal.accounts.models import RoleGrant
 
 
@@ -66,16 +67,17 @@ class ReportSearchForm(forms.Form):
         widget=forms.TextInput(attrs={"type": "search", "placeholder": "例：説明会　名簿"}),
         help_text="業務内容と引き継ぎから探します。空白で区切ると、すべての言葉を含む日報を探します。",
     )
-    author = forms.ModelChoiceField(label="氏名", required=False, queryset=None, empty_label="全員")
+    author = RecipientField(label="氏名", required=False, queryset=None, empty_label="全員")
     date_from = forms.DateField(label="出勤日（から）", required=False, widget=forms.DateInput(attrs={"type": "date"}))
     date_to = forms.DateField(label="出勤日（まで）", required=False, widget=forms.DateInput(attrs={"type": "date"}))
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, show_login_id=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["author"].queryset = get_user_model().objects.filter(
             role_grants__role=RoleGrant.Role.SJ,
-        ).order_by("display_name")
-        self.fields["author"].label_from_instance = lambda user: user.display_name
+        ).order_by("display_name", "login_id", "pk")
+        if not show_login_id:
+            self.fields["author"].label_from_instance = lambda user: user.display_name
 
     def clean(self):
         cleaned = super().clean()

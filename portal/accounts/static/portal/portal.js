@@ -95,6 +95,17 @@
     return `${date.getMonth() + 1}月${date.getDate()}日 ${pad(date.getHours())}:${pad(date.getMinutes())}`;
   }
 
+  function readDraft(store, key) {
+    try { return JSON.parse(store.getItem(key)); } catch (error) { return null; }
+  }
+
+  function removeDraft(store, key) {
+    store.removeItem(key);
+    const dated = key.match(/^(.*:new):(\d{4}-\d{2}-\d{2})$/);
+    // 旧版の書きかけも、出勤日が一致するときだけ消す
+    if (dated && readDraft(store, dated[1])?.values?.work_date === dated[2]) store.removeItem(dated[1]);
+  }
+
   function keepDrafts() {
     const store = storage();
     if (!store) return;
@@ -102,57 +113,101 @@
 
     // 登録できたら、その書きかけを消す
     document.querySelectorAll('[data-draft-clear]').forEach((marker) => {
-      store.removeItem(DRAFT_PREFIX + marker.dataset.draftClear);
+      removeDraft(store, DRAFT_PREFIX + marker.dataset.draftClear);
     });
 
     const form = document.querySelector('form[data-draft]');
     if (!form || !form.dataset.draft) return;
-    const key = DRAFT_PREFIX + form.dataset.draft;
+    const baseKey = DRAFT_PREFIX + form.dataset.draft;
+    const day = baseKey.endsWith(':new') ? form.elements.namedItem('work_date') : null;
+    const revision = form.elements.namedItem('revision_no')?.value;
+    const draftKey = () => day ? (day.value ? `${baseKey}:${day.value}` : null) : baseKey;
+    const getDraft = (key) => {
+      if (!key) return null;
+      const saved = readDraft(store, key);
+      if (saved || !day?.value) return saved;
+      const legacy = readDraft(store, baseKey);
+      return legacy?.values?.work_date === day.value ? legacy : null;
+    };
     const fields = [...form.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea')]
       .filter((field) => field.name && !field.name.startsWith('progress-'));
+    const textFields = fields.filter((field) => field.tagName === 'TEXTAREA');
     const status = form.querySelector('[data-draft-status]');
+    const initialStatus = status?.textContent;
     const restored = form.querySelector('[data-draft-restored]');
+    const hasText = () => textFields.some((field) => field.value.trim());
 
-    const saved = (() => {
-      try { return JSON.parse(store.getItem(key)); } catch (error) { return null; }
-    })();
-    // 入力欄の文章が空のときだけ戻す（エラーで画面が戻ったときの入力は上書きしない）
-    const textEmpty = fields.filter((field) => field.tagName === 'TEXTAREA').every((field) => !field.value.trim());
-    if (saved && saved.values && textEmpty) {
+    const restore = (saved, dateChanged = false) => {
       fields.forEach((field) => {
-        if (Object.prototype.hasOwnProperty.call(saved.values, field.name)) field.value = saved.values[field.name];
+        if (field !== day && Object.prototype.hasOwnProperty.call(saved.values, field.name)) field.value = saved.values[field.name];
+        if (dateChanged && field.type === 'time') field.dispatchEvent(new Event('input'));
       });
       if (restored) {
         restored.hidden = false;
         restored.querySelector('[data-draft-time]').textContent = formatTime(saved.saved);
       }
+    };
+    const saved = getDraft(draftKey());
+    const sameRevision = revision ? saved?.revision === revision : !hasText();
+    if (saved?.values && sameRevision && !form.hasAttribute('data-draft-bound')) {
+      restore(saved);
     }
 
-    let timer = null;
+    let timer;
+    let pending;
     const save = () => {
-      const values = {};
-      fields.forEach((field) => { values[field.name] = field.value; });
-      const hasText = fields.some((field) => field.tagName === 'TEXTAREA' && field.value.trim());
-      if (!hasText) return;
+      window.clearTimeout(timer);
+      if (!pending) return;
+      const { key, values } = pending;
+      pending = null;
       try {
         const stamp = Date.now();
-        store.setItem(key, JSON.stringify({ saved: stamp, values }));
-        if (status) status.textContent = `書きかけを保存しました（${formatTime(stamp)}）。途中でログアウトされても、もう一度開けば続きから書けます。`;
+        store.setItem(key, JSON.stringify({ saved: stamp, values, revision }));
+        if (status && key === draftKey()) status.textContent = `書きかけを保存しました（${formatTime(stamp)}）。`;
       } catch (error) { /* 保存できなくても入力は続けられる */ }
     };
-    form.addEventListener('input', () => {
+    const queueSave = (key) => {
       window.clearTimeout(timer);
+      pending = null;
+      if (!key || !hasText()) return;
+      pending = { key, values: Object.fromEntries(fields.map((field) => [field.name, field.value])) };
       timer = window.setTimeout(save, 600);
+    };
+    form.addEventListener('input', (event) => {
+      if (event.target === day) save();
+      else if (fields.includes(event.target)) queueSave(draftKey());
     });
+    if (day) form.addEventListener('change', (event) => {
+      if (event.target !== day) return;
+      if (restored) restored.hidden = true;
+      if (status) status.textContent = initialStatus;
+      const key = draftKey();
+      const dateDraft = getDraft(key);
+      // 入力中の文章と、その日に保存済みの下書きは日付を変えただけでは上書きしない
+      if (dateDraft?.values) {
+        if (!hasText()) restore(dateDraft, true);
+      } else {
+        queueSave(key);
+      }
+    });
+    window.addEventListener('pagehide', save);
+    document.addEventListener('submit', (event) => {
+      if (event.target.matches('form[data-logout]')) {
+        window.clearTimeout(timer);
+        pending = null;
+      }
+    }, { capture: true });
 
     const discard = form.querySelector('[data-draft-discard]');
     if (discard) {
       discard.addEventListener('click', () => {
-        store.removeItem(key);
+        window.clearTimeout(timer);
+        pending = null;
+        removeDraft(store, draftKey());
         fields.forEach((field) => {
-          if (field.tagName === 'TEXTAREA') field.value = '';
-          else field.value = field.defaultValue;
+          if (field !== day) field.value = day ? '' : field.defaultValue;
         });
+        if (day) day.dispatchEvent(new Event('change'));
         restored.hidden = true;
         const first = fields.find((field) => field.tagName === 'TEXTAREA');
         if (first) first.focus();
@@ -197,8 +252,9 @@
     const live = document.querySelector('[data-live-notice]');
     const initialBadge = bell.querySelector('.portal-badge');
     let lastCount = initialBadge ? Number(initialBadge.textContent) || 0 : 0;
-    let lastAnnouncement = null;
+    let lastDelivery = null;
     let firstCheck = true;
+    let checking = false;
     const showLive = (title, text, url) => {
       if (!live) return;
       live.querySelector('[data-live-title]').textContent = title;
@@ -209,19 +265,21 @@
     if (live) live.querySelector('[data-live-close]').addEventListener('click', () => { live.hidden = true; });
     const announce = (data) => {
       const latest = data.latest_announcement;
+      const delivery = latest?.delivered_at ? `${latest.delivered_at}/${latest.id}` : null;
       if (firstCheck) {
         // 最初の確認では、今ある分を覚えるだけ（ページを開いた時点で見えているため）
         firstCheck = false;
-        lastAnnouncement = latest ? latest.id : null;
+        lastDelivery = delivery;
         lastCount = data.unread;
         return;
       }
-      if (latest && latest.id !== lastAnnouncement) {
+      // 既読になると最新の未読が古いお知らせに戻るので、最後に確認した配信より後だけを知らせる
+      if (delivery && (!lastDelivery || delivery > lastDelivery)) {
+        lastDelivery = delivery;
         showLive('新しいお知らせが届きました', latest.title, latest.url);
       } else if (data.unread > lastCount) {
         showLive('新しい通知が届きました', `未読の通知が ${data.unread} 件あります。`, bell.getAttribute('href'));
       }
-      lastAnnouncement = latest ? latest.id : null;
       lastCount = data.unread;
     };
     const apply = (count) => {
@@ -243,7 +301,8 @@
       }
     };
     const check = () => {
-      if (document.visibilityState !== 'visible') return;
+      if (checking || document.visibilityState !== 'visible') return;
+      checking = true;
       fetch(bell.dataset.countUrl, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
         .then((response) => (response.ok ? response.json() : null))
         .then((data) => {
@@ -265,7 +324,8 @@
             announce(data);
           }
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => { checking = false; });
     };
     window.setInterval(check, 60 * 1000);
     check();
@@ -304,9 +364,11 @@
     let filled = false;
     const apply = () => {
       const entry = times[day.value];
-      const untouched = (!start.value && !end.value) || filled;
-      if (!entry || !untouched) {
-        if (note && filled && !entry) note.hidden = true;
+      if (!filled && (start.value || end.value)) return;
+      if (!entry) {
+        if (filled) start.value = end.value = '';
+        filled = false;
+        if (note) note.hidden = true;
         return;
       }
       start.value = entry.start;
@@ -317,7 +379,10 @@
         note.hidden = false;
       }
     };
-    [start, end].forEach((field) => field.addEventListener('input', () => { filled = false; }));
+    [start, end].forEach((field) => field.addEventListener('input', () => {
+      filled = false;
+      if (note) note.hidden = true;
+    }));
     day.addEventListener('change', apply);
     apply();
   }

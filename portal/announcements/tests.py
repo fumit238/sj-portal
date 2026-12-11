@@ -233,6 +233,8 @@ class AnnouncementTests(TestCase):
         self.assertEqual((data["unread"], data["signed_in"]), (1, True))
         # 開いたままの画面でも「新しいお知らせ」を知らせられるよう、いちばん新しい未読を返す
         self.assertEqual(data["latest_announcement"]["title"], "面接対策会のお知らせ")
+        delivered = self.draft.recipients.get(user=self.member).delivered_at
+        self.assertEqual(data["latest_announcement"]["delivered_at"], delivered.isoformat(timespec="microseconds"))
         self.assertContains(self.client.get(reverse("home")), "新しいお知らせ")
         self.client.get(self.address("detail"))
         self.assertIsNone(self.client.get(reverse("announcements:notification_count")).json()["latest_announcement"])

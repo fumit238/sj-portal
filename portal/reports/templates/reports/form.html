@@ -4,13 +4,13 @@
   <p class="back-link"><a href="{% url 'reports:list' %}">日報一覧</a>{% if report %}　<a href="{% url 'reports:detail' report.id %}">この日報の最新版を見る</a>{% endif %}</p>
   <header class="page-heading"><h1>{{ heading }}</h1></header>
   <p class="page-lead">出退勤時刻は参考です（正式な勤怠はタイムカード）。日報は、ポータルの利用者全員が読めます。</p>
-  <form method="post" class="report-form" data-draft="{{ draft_key }}">
+  <form method="post" class="report-form" data-draft="{{ draft_key }}"{% if form.is_bound %} data-draft-bound{% endif %}>
     {% csrf_token %}
     {% include "accounts/form_summary.html" %}
     <p class="shift-time-note" data-shift-time-note hidden></p>
     <div class="draft-restored" data-draft-restored hidden>
       <p>書きかけの内容を戻しました（<span data-draft-time></span> の時点）。</p>
-      <button type="button" class="button-quiet button-small" data-draft-discard>消して最初から書く</button>
+      <button type="button" class="button-quiet button-small" data-draft-discard>{% if report %}訂正前の内容に戻す{% else %}消して最初から書く{% endif %}</button>
     </div>
     {{ form.as_div }}
     {% if progress %}{% include "reports/progress.html" %}{% endif %}
@@ -30,7 +30,7 @@
         <button type="submit">{{ submit_label }}</button>
       {% endif %}
     </div>
-    <p class="draft-status" data-draft-status>書きかけは、このブラウザーに自動で保存されます。途中でログアウトされても、もう一度開けば続きから書けます。</p>
+    <p class="draft-status" data-draft-status>書きかけは、このブラウザーに自動で保存されます。{% if not report %}同じ出勤日の日報を開くと、続きから書けます。{% else %}途中でログアウトされても、もう一度開けば続きから書けます。{% endif %}</p>
   </form>
 {% if shift_times %}{{ shift_times|json_script:"shift-times" }}{% endif %}
 {% endblock %}
